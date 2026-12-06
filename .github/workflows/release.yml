@@ -1,0 +1,56 @@
+name: Release add-on
+on:
+  push:
+    tags:
+      - '*-v*'
+  workflow_dispatch:
+    inputs:
+      addon:
+        description: Add-on folder under addons/
+        required: true
+        type: string
+permissions:
+  contents: write
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Choose add-on
+        id: choose
+        shell: bash
+        env:
+          REQUESTED: ${{ inputs.addon }}
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" ]]; then
+            ADDON="$REQUESTED"
+          else
+            TAG="${GITHUB_REF_NAME}"
+            ADDON="${TAG%-v*}"
+          fi
+          if [[ ! "$ADDON" =~ ^[a-z0-9][a-z0-9_-]*$ ]]; then
+            echo "Invalid add-on folder"; exit 1
+          fi
+          test -f "addons/$ADDON/manifest.json"
+          echo "addon=$ADDON" >> "$GITHUB_OUTPUT"
+      - name: Package
+        run: python tools/package_addon.py "${{ steps.choose.outputs.addon }}"
+      - name: Verify tag version
+        if: github.event_name == 'push'
+        env:
+          ADDON: ${{ steps.choose.outputs.addon }}
+        run: |
+          VERSION=$(python -c 'import json,os; print(json.load(open("addons/"+os.environ["ADDON"]+"/manifest.json"))["version"])')
+          test "$GITHUB_REF_NAME" = "$ADDON-v$VERSION"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.choose.outputs.addon }}-package
+          path: dist/*.zip
+      - name: Publish tagged release
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/*.zip --generate-notes --verify-tag
