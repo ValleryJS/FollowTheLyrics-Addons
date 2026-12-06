@@ -1,0 +1,16 @@
+QLineEdit, QComboBox {
+    background: #1c1429;
+    color: #f2e9fa;
+    border: 1px solid #62477c;
+    border-radius: 10px;
+}
+QPushButton[role="ghost"] {
+    background: #241730;
+    color: #e8d7f8;
+    border: 1px solid #674b81;
+    border-radius: 14px;
+}
+QPushButton[role="ghost"]:hover {
+    background: #38224f;
+    border-color: #ac76df;
+}
