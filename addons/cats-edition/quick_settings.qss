@@ -1,0 +1,5 @@
+QFrame#ThemeQuickSettings {
+    background: #100a1b;
+    border: 1px solid #43304b;
+    border-radius: 18px;
+}

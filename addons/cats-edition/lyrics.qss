@@ -1,0 +1,5 @@
+QFrame#ThemeLyricsFrame {
+    background: #1d1429;
+    border: 1px solid #3c2c50;
+    border-radius: 16px;
+}

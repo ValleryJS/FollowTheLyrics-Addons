@@ -1,0 +1,12 @@
+QLabel[themeHeader="true"] {
+    color: #f5e9ff;
+    background: #130c20;
+    border-radius: 11px;
+    padding: 9px 16px;
+    font-size: 13px;
+    font-weight: 700;
+}
+QFrame[themeRule="true"] {
+    background: #603778;
+    border: none;
+}

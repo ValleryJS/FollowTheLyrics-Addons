@@ -1,20 +1,19 @@
 {
   "id": "cats-edition",
   "name": "Cat's Edition Theme",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "type": "ftl",
   "api_version": 1,
   "entry": "addon.py",
   "author": "ValleryJS",
-  "description": "Optional Midnight Violet theme with custom sidebar branding and styling for FollowTheLyrics.",
+  "description": "Optional Midnight Violet theme with individually configurable UI sections.",
   "theme_layout": "sidebar",
   "theme_accent": "#b77bff",
-  "theme_qss": "theme.qss",
   "theme_ui": {
     "brand": "▶  FollowTheLyrics",
     "subtitle": "Cat's Edition / MIDNIGHT VIOLET",
     "header": "FollowTheLyrics  —  Cat's Edition",
-    "footer": "Cat's Edition • v1.5.0",
+    "footer": "Cat's Edition • v1.6.0",
     "home_label": "Now Playing",
     "settings_label": "Settings",
     "now_playing_label": "NOW PLAYING",
@@ -25,5 +24,99 @@
       "#2c1554",
       "#43186b"
     ]
-  }
+  },
+  "theme_sections": {
+    "sidebar": "skin_sidebar",
+    "header": "skin_header",
+    "labels": "skin_labels",
+    "track": "skin_track",
+    "lyrics": "skin_lyrics",
+    "quick_settings": "skin_quick_settings",
+    "typography": "skin_typography",
+    "controls": "skin_controls",
+    "accent": "skin_accent",
+    "background": "skin_background"
+  },
+  "theme_qss_parts": {
+    "sidebar": "sidebar.qss",
+    "header": "header.qss",
+    "labels": "labels.qss",
+    "track": "track.qss",
+    "lyrics": "lyrics.qss",
+    "quick_settings": "quick_settings.qss",
+    "typography": "typography.qss",
+    "controls": "controls.qss"
+  },
+  "settings": [
+    {
+      "key": "skin_sidebar",
+      "label": "Custom navigation sidebar",
+      "type": "boolean",
+      "default": true,
+      "page": "general"
+    },
+    {
+      "key": "skin_header",
+      "label": "Cat's Edition header",
+      "type": "boolean",
+      "default": true,
+      "page": "general"
+    },
+    {
+      "key": "skin_labels",
+      "label": "Now Playing and lyrics headings",
+      "type": "boolean",
+      "default": true,
+      "page": "general"
+    },
+    {
+      "key": "skin_track",
+      "label": "Track and album card",
+      "type": "boolean",
+      "default": true,
+      "page": "general"
+    },
+    {
+      "key": "skin_lyrics",
+      "label": "Lyrics card",
+      "type": "boolean",
+      "default": true,
+      "page": "general"
+    },
+    {
+      "key": "skin_quick_settings",
+      "label": "Quick settings card",
+      "type": "boolean",
+      "default": true,
+      "page": "general"
+    },
+    {
+      "key": "skin_typography",
+      "label": "Custom typography and text colours",
+      "type": "boolean",
+      "default": true,
+      "page": "general"
+    },
+    {
+      "key": "skin_controls",
+      "label": "Inputs and buttons",
+      "type": "boolean",
+      "default": true,
+      "page": "general"
+    },
+    {
+      "key": "skin_accent",
+      "label": "Purple accent colour",
+      "type": "boolean",
+      "default": true,
+      "page": "general"
+    },
+    {
+      "key": "skin_background",
+      "label": "Midnight Violet background and glow",
+      "type": "boolean",
+      "default": true,
+      "page": "general"
+    }
+  ]
 }

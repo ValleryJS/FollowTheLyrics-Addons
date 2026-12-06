@@ -1,0 +1,10 @@
+QFrame#ThemeNowPlaying {
+    background: #140c25;
+    border: 1px solid #634185;
+    border-radius: 22px;
+}
+QFrame#ThemeTrackFrame {
+    background: #1d1429;
+    border: 1px solid #3c2c50;
+    border-radius: 16px;
+}
