@@ -1,0 +1,5 @@
+QLabel[role="pagetitle"] { color: #fdfaff; }
+QLabel[role="pagehint"], QLabel[role="hint"] { color: #b3a5bf; }
+QLabel[role="nptitle"] { color: #faf4ff; font-weight: 700; }
+QLabel[role="npartist"] { color: #b4a0ca; }
+QLabel[role="lyric"] { color: #ead7ff; }
