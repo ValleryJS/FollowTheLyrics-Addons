@@ -1,10 +1,12 @@
-# Building FollowTheLyrics add-ons
+# Make a FollowTheLyrics add-on
 
-FollowTheLyrics add-ons can react to playback, add controls or tabs, customise lyrics and HUD rendering, adjust screen layouts, or theme individual parts of the app.
+A FollowTheLyrics add-on is a ZIP package. Add-ons can react to music playback, display controls and tabs, customise lyrics and overlays, adjust monitor layouts, or change the application's appearance.
 
-This guide covers the original API **and the extended API in the current development branch**. Some features below are not available in older releases. Check the version and source of the application you are targeting before publishing an add-on.
+Start with the basic example below, then use the sections that apply to your add-on.
 
-## 1. Pick an add-on type
+> **Version support:** The basic playback callbacks work with the original add-on API. Advanced features, including rendering hooks, custom tabs, and optional theme sections, require a build that includes those extensions. The manifest still uses `"api_version": 1`; this value alone does **not** guarantee that every extension is supported. Check the application version before publishing or installing advanced add-ons.
+
+## Choose an add-on type
 
 | Type | What it does | ZIP contents |
 | --- | --- | --- |
@@ -12,9 +14,9 @@ This guide covers the original API **and the extended API in the current develop
 | `game` | Installs files for a supported game integration | `manifest.json` and a `game/` directory |
 | `external` | Catalogue-only package downloaded with external installation instructions | Described by the catalogue; it is **not** an executable `AddonManager` type |
 
-The app's built-in game integrations are defined in the source; currently the local manager supports `cyberpunk-2077`. Do not assume arbitrary integration IDs are accepted.
+Built-in game integrations are defined by the application. For example, `cyberpunk-2077` is a supported integration ID. Do not assume arbitrary game IDs are accepted.
 
-## 2. Make your first Python add-on
+## Create a Python add-on
 
 Keep `manifest.json` and the entry file at the **root of the ZIP**, not inside an extra directory.
 
@@ -96,7 +98,7 @@ The `api` argument currently exposes:
 
 Keep event handlers fast. Use a worker thread for blocking operations and arrange clean shutdown in `on_disable()`. Qt widgets must be created or modified on the GUI thread.
 
-## 3. Add settings without modifying the app
+## Add settings
 
 The app generates controls from `settings` in your manifest. Supported types are `boolean`, `text`, and `color`. Settings persist across restarts.
 
@@ -155,11 +157,11 @@ def update_settings(settings):
         api.log(f"Glow enabled: {settings['enable_glow']}")
 ```
 
-Supported `page` values: `display`, `style`, `music`, `games`, and `general`. Omit `page` if you do not need a specific settings page. The current manager accepts up to **30** settings; keys must match `[a-z][a-z0-9_]{0,63}`. Boolean values must be actual JSON booleans. Colour defaults must use `#RRGGBB`; other string settings may be up to 2,048 characters. Setting labels may be translated using language-keyed dictionaries.
+Supported `page` values: `display`, `style`, `music`, `games`, and `general`. Omit `page` if you do not need a specific settings page. The extended add-on manager accepts up to **30** settings; keys must match `[a-z][a-z0-9_]{0,63}`. Boolean values must be actual JSON booleans. Colour defaults must use `#RRGGBB`; other string settings may be up to 2,048 characters. Setting labels may be translated using language-keyed dictionaries.
 
 Use the built-in settings system for ordinary switches and colour choices. Only build custom widgets when the generated controls cannot express the interaction.
 
-## 4. Add widgets to the Home page
+## Add widgets to the Home page
 
 Implement `home_widget(ui)`. Return a PyQt6 widget or `None`. The app calls it when building the Home page.
 
@@ -170,9 +172,9 @@ def home_widget(ui):
     return QLabel("Hello from my add-on")
 ```
 
-The current UI context exposes helpers used by the bundled add-ons, including `ui.Card`, `ui.lang` and (when available) `ui.player`. These are application UI hooks, so check compatibility against the version you support. Parent widgets and release timers/resources when the UI is destroyed.
+The UI context exposes helpers used by bundled add-ons, including `ui.Card`, `ui.lang` and (when available) `ui.player`. These are application UI hooks, so check compatibility against the version you support. Parent widgets and release timers/resources when the UI is destroyed.
 
-## 5. Add a dedicated tab
+## Add a dedicated tab
 
 A tab needs **both** a `tab` manifest entry and a `tab_widgets(ui)` callback. Return a list of QWidget instances.
 
@@ -198,7 +200,7 @@ def tab_widgets(ui):
 
 Include the `tab` object in your **existing** manifest; do not make a second manifest file. For translated strings, the app selects the active language, then `en`, then another provided translation. The tab title limit is 32 characters and the hint limit is 160.
 
-## 6. Lyric processing and drawing hooks
+## Lyric processing and drawing hooks
 
 The extended API supplies several optional hooks. They serve different purposes:
 
@@ -221,9 +223,9 @@ def on_text_style(brush, glow):
 
 The style callback must return a `QBrush` and a numeric glow strength between **0 and 20**. In the draw callbacks, the manager saves and restores the painter state. Keep drawing operations short, and do not call widget APIs from unrelated threads.
 
-**Important:** The current manager disables an add-on after a failure in the rendering hooks (including text style, HUD, and text effects). Treat exceptions inside drawing code as bugs to fix, not as routine flow control. Other non-render event failures are logged separately.
+**Important:** The extended add-on manager disables an add-on after a failure in the rendering hooks (including text style, HUD, and text effects). Treat exceptions inside drawing code as bugs to fix, not as routine flow control. Other non-render event failures are logged separately.
 
-## 7. Screen selection and multi-monitor layouts
+## Screen selection and multi-monitor layouts
 
 Two further extension points are available:
 
@@ -236,7 +238,7 @@ Two further extension points are available:
 
 The shape and meaning of `areas` and the selection IDs depend on the overlay implementation. Read the current screen/overlay code before implementing a complex layout; do not assume these callbacks establish a general desktop-window management API.
 
-## 8. Build a theme without hardcoding the core UI
+## Build a theme
 
 Themes are normal `ftl` add-ons. The generic theme API supports:
 
@@ -250,7 +252,7 @@ Themes are normal `ftl` add-ons. The generic theme API supports:
 | `theme_sections` | Map UI feature names to boolean setting keys |
 | `theme_qss_parts` | Map UI feature names to individual root-level QSS files |
 
-The per-section fields are **extended development API features**. They let a user keep the original interface while opting into only selected theme features.
+The per-section fields require a **compatible build with the extended theme API**. They let a user keep the original interface while opting into only selected theme features.
 
 ### Theme with independent switches
 
@@ -328,9 +330,9 @@ Supported feature names are `sidebar`, `header`, `labels`, `track`, `lyrics`, `q
 
 `theme_ui` accepts only the eight label fields in the example, `background` (`#RRGGBB`), and `aura` (exactly three `#RRGGBB` strings). Label values must be strings of at most 160 characters. Background and aura apply through the generic panel painter when the background feature is on.
 
-**Compatibility note:** older builds understand at most a subset of theme fields. On the extended dev API, a theme can use section QSS instead of a monolithic `theme_qss`. Users should be told which FollowTheLyrics version or commit is required. Do not replace an existing user's whole UI by default unless that is the declared behaviour of the theme.
+**Compatibility note:** older builds understand at most a subset of theme fields. With the extended theme API, a theme can use section QSS instead of a monolithic `theme_qss`. Users should be told which FollowTheLyrics version or commit is required. Do not replace an existing user's whole UI by default unless that is the declared behaviour of the theme.
 
-## 9. Manifest reference
+## Manifest reference
 
 | Field | Required | Notes |
 | --- | --- | --- |
@@ -354,9 +356,9 @@ A `game` ZIP includes a `game/` folder. An `ftl` ZIP includes the declared Pytho
 
 The local installer enforces an **80 MiB ZIP** limit, **160 MiB expanded** size limit, and at most **512 archive members**. The theme loader also caps each QSS file it reads at **64 KiB**. Keep package sizes smaller where practical.
 
-The current local manager does **not** accept `type: "external"` as an installed runtime manifest; external packages are catalogue entries handled through a separate download workflow.
+The application manager does **not** accept `type: "external"` as an installed runtime manifest; external packages are catalogue entries handled through a separate download workflow.
 
-## 10. Test, version, publish
+## Test and publish
 
 1. Build a ZIP with `manifest.json` at its root.
 2. Install it through **Add-ons → Install a ZIP** in a compatible build.
@@ -370,7 +372,7 @@ The current local manager does **not** accept `type: "external"` as an installed
 
 The catalogue downloader pins a SHA-256 checksum. **Never overwrite an existing published ZIP**; bump its version and create a new asset. Include a clear compatibility requirement for features that exist only in the extended dev API. The catalogue also supports up to eight search tags and a gallery of up to six images.
 
-## 11. Common problems
+## Troubleshooting
 
 | Symptom | Check |
 | --- | --- |
@@ -383,13 +385,12 @@ The catalogue downloader pins a SHA-256 checksum. **Never overwrite an existing 
 | Add-on disables itself while drawing | Inspect the logged exception from the rendering hook |
 | Multi-monitor layout is ignored | Return a nonempty `QRect` and one area per supplied screen |
 
-## 12. Source of truth
+## Source code and examples
 
-For exact behaviour, check the installed application's source:
+The add-on API is defined by the FollowTheLyrics application code. For details that depend on the app version, check the source of the build you intend to support:
 
-- [Add-on manager and API](https://github.com/ValleryJS/FollowTheLyrics-dev/blob/main/src/followthelyrics/addons/manager.py)
-- [Panel and theme integration](https://github.com/ValleryJS/FollowTheLyrics-dev/blob/main/src/followthelyrics/ui/panel.py)
-- [Bundled add-on examples](https://github.com/ValleryJS/FollowTheLyrics-dev/tree/main/addons)
-- [War3l's original how-to](https://github.com/War3l/FollowTheLyrics-Addons/blob/main/how-to.md)
+- [FollowTheLyrics source code](https://github.com/War3l/FollowTheLyrics)
+- [Official add-on catalogue](https://github.com/War3l/FollowTheLyrics-Addons)
+- [Add-on submission form](https://github.com/War3l/FollowTheLyrics-Addons/issues/new?template=submit-addon.yml)
 
-The extension points documented here reflect the development source inspected on **6 December 2026**. They should be checked again before this guide replaces the official catalogue documentation.
+This guide describes both the original add-on system and its expanded capabilities. Features that have not yet been released should only be used with compatible development builds.
