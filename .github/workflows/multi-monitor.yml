@@ -43,3 +43,9 @@ jobs:
               assert manifest["id"] == "multi-monitor"
               print(f"Validated {package.name}")
           PY
+      - name: Save installable ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: multi-monitor-install-zip
+          path: dist/multi-monitor-*.zip
+          if-no-files-found: error
