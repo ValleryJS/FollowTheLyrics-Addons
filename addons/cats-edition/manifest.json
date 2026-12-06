@@ -117,13 +117,6 @@
       "type": "boolean",
       "default": true,
       "page": "general"
-    },
-    {
-      "key": "startup_animation",
-      "label": "Startup animation",
-      "type": "boolean",
-      "default": true,
-      "page": "general"
     }
   ]
 }
