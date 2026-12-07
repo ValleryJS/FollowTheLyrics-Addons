@@ -1,41 +1,35 @@
-# Multi-Monitor
+# Multi-Monitor 1.1
 
-Adds multi-display spanning options to **Display → Placement and Size → Screen** in FollowTheLyrics.
+Visual screen selection for FollowTheLyrics.
 
 ## How to use
 
-1. Install the ZIP from **Add-ons → Install a ZIP** and enable Multi-Monitor.
-2. Open **Display**, then find the existing **Screen** selector.
-3. Choose **Span all** to cover your entire desktop, or an adjacent **Span display + display** preset.
-4. To return to a single screen, use any native display option.
+1. Install the add-on ZIP from **Add-ons → Install a ZIP** and enable it.
+2. Open **Display → Placement and Size → Screen**.
+3. Click the monitors in the visual layout to choose which displays receive lyrics.
+4. Use **All displays** to select all connected screens.
 
-The add-on does not create its own tab or settings panel. It uses the official `on_screen_choices` and `on_screen_layout` hooks.
+The diagram uses the connected screens' actual desktop geometry, so displays appear in their relative positions. One screen stays selected at minimum. Choices are saved using the native screen identifiers so they survive changes in monitor enumeration order. If a selected monitor is unplugged, FollowTheLyrics falls back to native single-screen behaviour.
 
-### Behaviour
+Disabling the add-on restores War3l's original screen picker.
 
-- Pair presets follow the screens' virtual-desktop positions, not the order Qt enumerates them.
-- Display choices have stable IDs derived from native screen names/serials. They survive enumeration reordering as long as those identifiers remain consistent.
-- For two monitors, **Span all** is the same as the only possible pair.
-- When a chosen pair is disconnected, the hook returns `None` to let FollowTheLyrics use its native single-display fallback.
-- The combined geometry retains the physical monitor arrangement. It does **not** stitch individual windows into an artificial contiguous row or crop gaps between monitors.
-- No changes to the native screen picker or core UI are needed.
+## Compatibility
 
-### Compatibility
+**Requires the visual screen-picker API extension:** the generic `screen_picker_widget(screens, selected, on_select)` callback supported by the [corresponding core PR](https://github.com/ValleryJS/FollowTheLyrics-dev/pulls). Earlier extended API builds still support the v1.0 screen-choice presets, but cannot display the visual picker.
 
-Requires a FollowTheLyrics build with both `on_screen_choices(choices, screens)` and `on_screen_layout(screens, selection)` support. Earlier builds will not show the new choices.
+Multi-Monitor uses three API hooks:
 
-### Limitations
+- `screen_picker_widget(screens, selected, on_select)` to return a custom QWidget
+- `on_screen_choices(choices, screens)` for the older built-in preset selector
+- `on_screen_layout(screens, selection)` for the actual combined overlay geometry
 
-This is a **single Qt overlay window across a virtual desktop**. Windows multi-DPI scaling, maximized-window behaviour, monitors with gaps, and overlays across different GPUs can behave differently depending on Qt and the window manager. Test with your physical display configuration before catalogue publication.
+No custom navigation tab or core-specific Multi-Monitor code is required.
 
-The current core accepts per-screen rectangles but does not yet clip lyric drawing to them. If a lyric line is too wide, it can still cross a monitor boundary. This requires a separate upstream rendering change and is not solved simply by returning the areas list.
+## Notes
 
-## Build
+- Qt reports logical desktop coordinates. Multi-DPI scaling and window-manager behaviour should be tested on real hardware.
+- The core does not yet clip individual lyric lines to separate monitor rectangles. Overly wide lyrics may still cross display boundaries, which needs a separate rendering fix.
+- If monitors are disconnected, the visual picker validates saved selections before applying them.
+- To package: `python tools/package_addon.py multi-monitor`.
 
-From the repository root:
-
-```bash
-python tools/package_addon.py multi-monitor
-```
-
-This creates `dist/multi-monitor-1.0.0.zip` with `manifest.json` and `addon.py` at the archive root.
+The ZIP contains `manifest.json` and `addon.py` at its root.
