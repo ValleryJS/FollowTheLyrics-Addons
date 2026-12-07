@@ -1,5 +1,9 @@
 # Cat's Edition Theme — Midnight Violet
 
+![Cat's Edition Theme by ValleryJS](thumbnail.png)
+
+[Thumbnail SVG source](thumbnail.svg).
+
 An optional theme for FollowTheLyrics that lets users decide which parts of the interface to customise.
 
 ## Appearance switches
