@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" role="img" aria-label="FollowTheLyrics Multi-Monitor display selection by ValleryJS">
+<defs>
+<radialGradient id="bg"><stop stop-color="#251138"/><stop offset="1" stop-color="#0b0813"/></radialGradient>
+<linearGradient id="edge" x2="1" y2="1"><stop stop-color="#d19aff"/><stop offset=".5" stop-color="#8f48dd"/><stop offset="1" stop-color="#b44bff"/></linearGradient>
+<linearGradient id="display" x2="0" y2="1"><stop stop-color="#353044"/><stop offset="1" stop-color="#242130"/></linearGradient>
+<linearGradient id="selected" x2="0" y2="1"><stop stop-color="#51287d"/><stop offset="1" stop-color="#7a2cbb"/></linearGradient>
+<linearGradient id="title" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".65" stop-color="#ece2ff"/><stop offset="1" stop-color="#b88fff"/></linearGradient>
+<filter id="glow"><feGaussianBlur stdDeviation="10"/></filter>
+</defs>
+<rect width="1600" height="900" fill="url(#bg)"/>
+<path d="M0 0H224L0 224Z" fill="#9c38e8" opacity=".8"/>
+<path d="M1600 690V900H1390Z" fill="#8734d8" opacity=".65"/>
+<path d="M0 490C190 320 210 250 0 130M1600 410C1450 520 1530 580 1600 630" fill="none" stroke="#7436ae" stroke-width="3" opacity=".5"/>
+<g fill="#c79bfa" font-family="DejaVu Sans,Arial,sans-serif" text-anchor="middle" letter-spacing="9"><text x="800" y="77" font-size="31">FOLLOWTHELYRICS</text></g>
+<path d="M410 67H535M1065 67H1190" stroke="#a44de5" stroke-width="3"/>
+<rect x="686" y="103" width="228" height="54" rx="27" fill="none" stroke="#eddbff" stroke-width="2.4"/><text x="800" y="139" fill="white" text-anchor="middle" font-family="Arial,sans-serif" font-size="26" letter-spacing="7">ADD-ON</text>
+<g fill="#aa53fd" opacity=".52" filter="url(#glow)"><rect x="550" y="381" width="503" height="243" rx="26"/></g>
+<g stroke="#ad80dd" stroke-width="3" fill="url(#display)">
+<rect x="618" y="191" width="364" height="175" rx="20"/>
+<rect x="223" y="366" width="322" height="181" rx="18"/>
+<rect x="1059" y="366" width="322" height="181" rx="18"/>
+</g>
+<rect x="555" y="377" width="500" height="236" rx="21" fill="url(#selected)" stroke="#d394ff" stroke-width="5"/>
+<path d="M973 567L991 583L1025 542" fill="none" stroke="white" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M330 656H1270" stroke="#9e43e5" opacity=".55" stroke-width="3"/>
+<text x="800" y="772" text-anchor="middle" fill="url(#title)" font-family="Arial,DejaVu Sans,sans-serif" font-weight="900" font-size="104" letter-spacing="-2">MULTI-MONITOR</text>
+<text x="800" y="823" text-anchor="middle" fill="#e7d9fa" font-family="Arial,sans-serif" font-size="32" letter-spacing="16">DISPLAY SELECTION</text>
+<path d="M480 868H638M962 868H1120" stroke="#9452db" stroke-width="3"/>
+<text x="800" y="882" text-anchor="middle" fill="#e4b7ff" font-family="Arial,sans-serif" font-size="24" letter-spacing="5">BY VALLERYJS</text>
+</svg>
