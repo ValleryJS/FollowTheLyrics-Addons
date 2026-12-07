@@ -1,0 +1,38 @@
+name: Lyric Styling checks
+on:
+  push:
+    paths:
+      - "addons/lyric-styling/**"
+      - "tests/test_lyric_styling.py"
+      - ".github/workflows/lyric-styling.yml"
+  pull_request:
+    paths:
+      - "addons/lyric-styling/**"
+      - "tests/test_lyric_styling.py"
+      - ".github/workflows/lyric-styling.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    env:
+      QT_QPA_PLATFORM: offscreen
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: python -m pip install PyQt6 pytest
+      - name: Test Lyric Styling
+        run: python -m pytest -q tests/test_lyric_styling.py
+      - name: Build installation ZIP
+        run: python tools/package_addon.py lyric-styling
+      - name: Upload ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: lyric-styling-install-zip
+          path: dist/lyric-styling-*.zip
+          if-no-files-found: error
