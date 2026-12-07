@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 
 from PyQt6.QtCore import QPointF
-from PyQt6.QtGui import QBrush, QColor, QFont, QImage, QPainter, QPainterPath
+from PyQt6.QtGui import QBrush, QColor, QFont, QGuiApplication, QImage, QPainter, QPainterPath
 
 SOURCE = Path(__file__).resolve().parents[1] / "addons" / "lyric-styling"
 
@@ -57,6 +57,7 @@ def test_render_hooks():
     assert brush.color() == QColor("#ab23cd")
     assert glow == 0.0
 
+    app = QGuiApplication.instance() or QGuiApplication([])
     canvas = QImage(200, 80, QImage.Format.Format_ARGB32)
     canvas.fill(QColor("transparent"))
     path = QPainterPath()
@@ -70,3 +71,4 @@ def test_render_hooks():
         for x in range(canvas.width())
     )
     module.on_disable()
+    assert app is not None
