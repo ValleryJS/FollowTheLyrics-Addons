@@ -1,5 +1,9 @@
 # Multi-Monitor 1.1
 
+![Multi-Monitor by ValleryJS](thumbnail.png)
+
+Artwork: [SVG source](thumbnail.svg).
+
 Visual screen selection for FollowTheLyrics.
 
 ## How to use
