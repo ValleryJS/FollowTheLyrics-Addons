@@ -5,6 +5,7 @@ native controls or adding a separate settings tab.
 """
 
 import base64
+import binascii
 import json
 from hashlib import sha256
 
@@ -126,7 +127,7 @@ def _decode_selection(screens, selection):
     try:
         raw = base64.urlsafe_b64decode(token + "=" * (-len(token) % 4))
         saved = json.loads(raw.decode("utf-8"))
-    except (ValueError, UnicodeError):
+    except (ValueError, UnicodeError, binascii.Error):
         return set()
     if (
         not isinstance(saved, list)
