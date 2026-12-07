@@ -1,5 +1,7 @@
 # Lyric Styling 2.0
 
+![Lyric Styling by ValleryJS](thumbnail.png)
+
 Adds an optional **Custom colour** card directly beside the native **Album colours** and **Luminous white** choices in **Style → Text colours**.
 
 Select the custom colour card to use a chosen lyric colour. Use **Choose custom colour** beneath the three choices to open the system colour picker. Switching back to Album or White turns the custom-colour override off.
