@@ -1,0 +1,53 @@
+{
+  "id": "lyric-styling",
+  "name": "Lyric Styling",
+  "version": "2.0.0",
+  "type": "ftl",
+  "api_version": 1,
+  "entry": "addon.py",
+  "author": "ValleryJS",
+  "description": "Choose custom lyric colours alongside the native album and white options, and control glow and text depth.",
+  "settings": [
+    {
+      "key": "custom_color",
+      "type": "color",
+      "label": "Custom colour",
+      "default": "#b77bff",
+      "page": "style",
+      "placement": "style.colors",
+      "active_setting": "use_custom_color"
+    },
+    {
+      "key": "use_custom_color",
+      "type": "boolean",
+      "label": "Use custom colour",
+      "default": false,
+      "hidden": true,
+      "page": "style"
+    },
+    {
+      "key": "disable_glow",
+      "type": "boolean",
+      "label": "Disable lyric glow",
+      "default": false,
+      "page": "style",
+      "placement": "style.animation"
+    },
+    {
+      "key": "text_depth",
+      "type": "boolean",
+      "label": "Enable text depth",
+      "default": false,
+      "page": "style",
+      "placement": "style.animation"
+    },
+    {
+      "key": "depth_px",
+      "type": "text",
+      "label": "Text depth (1–8 px)",
+      "default": "3",
+      "page": "style",
+      "placement": "style.animation"
+    }
+  ]
+}
