@@ -65,7 +65,7 @@ def test_render_hooks():
     module.on_text_effects(painter, path)
     painter.end()
     assert any(
-        QColor(canvas.pixel(x, y)).alpha() > 0
+        canvas.pixelColor(x, y).alpha() > 0
         for y in range(canvas.height())
         for x in range(canvas.width())
     )
