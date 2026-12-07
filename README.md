@@ -7,7 +7,7 @@ Independent add-ons for [FollowTheLyrics](https://github.com/War3l/FollowTheLyri
 | Add-on | Folder | Status |
 | --- | --- | --- |
 | **Cat's Edition Theme** | [`addons/cats-edition/`](addons/cats-edition/) | v1.5.0, complete source |
-| **Multi-Monitor** | — | Final source ZIP needed |
+| **Multi-Monitor** | [`addons/multi-monitor/`](addons/multi-monitor/) | Final source ZIP needed |
 | **Lyric Styling** | — | Final source ZIP needed |
 
 Only complete source is included. This repository does **not** substitute a screenshot or a placeholder for functional add-on code.
