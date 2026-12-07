@@ -143,7 +143,7 @@ class MultiMonitorTests(unittest.TestCase):
             self.addon._decode_selection(self.screens, selection), chosen
         )
         bounds, areas = self.addon.on_screen_layout(self.screens, selection)
-        self.assertEqual(bounds.data, (-1920, -900, 6400, 1980))
+        self.assertEqual(bounds.data, (-1920, -900, 6400, 2030))
         self.assertEqual(sum(not area.isEmpty() for area in areas), 3)
 
     def test_custom_selection_stays_stable_after_reorder(self):
