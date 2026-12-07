@@ -135,6 +135,45 @@ class MultiMonitorTests(unittest.TestCase):
         )
         self.assertIsNone(self.addon.on_screen_layout(self.screens, "unknown"))
 
+    def test_custom_multi_selection_round_trips(self):
+        keys = self.addon._screen_keys(self.screens)
+        chosen = {keys[0], keys[2], keys[3]}
+        selection = self.addon._encode_selection(chosen)
+        self.assertEqual(
+            self.addon._decode_selection(self.screens, selection), chosen
+        )
+        bounds, areas = self.addon.on_screen_layout(self.screens, selection)
+        self.assertEqual(bounds.data, (-1920, -900, 6400, 2030))
+        self.assertEqual(sum(not area.isEmpty() for area in areas), 3)
+
+    def test_custom_selection_stays_stable_after_reorder(self):
+        keys = self.addon._screen_keys(self.screens)
+        selection = self.addon._encode_selection({keys[0], keys[2]})
+        expected = self.addon._decode_selection(self.screens, selection)
+        self.assertEqual(
+            expected,
+            self.addon._decode_selection(
+                list(reversed(self.screens)), selection
+            ),
+        )
+
+    def test_custom_selection_falls_back_when_screen_disconnected(self):
+        keys = self.addon._screen_keys(self.screens)
+        selection = self.addon._encode_selection({keys[0], keys[2]})
+        available = [self.screens[0], self.screens[1]]
+        self.assertEqual(
+            self.addon._decode_selection(available, selection), set()
+        )
+        self.assertIsNone(self.addon.on_screen_layout(available, selection))
+
+    def test_corrupted_selection_does_not_crash(self):
+        self.assertEqual(
+            self.addon._decode_selection(
+                self.screens, "multi-monitor:custom:notvalid!"
+            ),
+            set(),
+        )
+
     def test_only_one_combination_with_two_screens(self):
         choices = {}
         self.addon.on_screen_choices(choices, self.screens[:2])
