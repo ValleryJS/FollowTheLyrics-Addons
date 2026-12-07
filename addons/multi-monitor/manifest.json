@@ -1,0 +1,10 @@
+{
+  "id": "multi-monitor",
+  "name": "Multi-Monitor",
+  "version": "1.0.0",
+  "type": "ftl",
+  "api_version": 1,
+  "entry": "addon.py",
+  "author": "ValleryJS",
+  "description": "Adds multi-display spanning choices to the built-in FollowTheLyrics screen picker."
+}

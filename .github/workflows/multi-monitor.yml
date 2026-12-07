@@ -1,0 +1,51 @@
+name: Multi-Monitor checks
+
+on:
+  push:
+    paths:
+      - "addons/multi-monitor/**"
+      - "tests/test_multi_monitor.py"
+      - "tools/package_addon.py"
+      - ".github/workflows/multi-monitor.yml"
+  pull_request:
+    paths:
+      - "addons/multi-monitor/**"
+      - "tests/test_multi_monitor.py"
+      - "tools/package_addon.py"
+      - ".github/workflows/multi-monitor.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run unit tests
+        run: python -m unittest discover -s tests -p test_multi_monitor.py -v
+      - name: Package add-on
+        run: python tools/package_addon.py multi-monitor
+      - name: Inspect archive
+        run: |
+          python - <<'PY'
+          import json
+          import zipfile
+          from pathlib import Path
+          package = next(Path("dist").glob("multi-monitor-*.zip"))
+          with zipfile.ZipFile(package) as archive:
+              names = set(archive.namelist())
+              assert {"manifest.json", "addon.py"} <= names, names
+              manifest = json.loads(archive.read("manifest.json"))
+              assert manifest["id"] == "multi-monitor"
+              print(f"Validated {package.name}")
+          PY
+      - name: Save installable ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: multi-monitor-install-zip
+          path: dist/multi-monitor-*.zip
+          if-no-files-found: error
