@@ -1,63 +1,95 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900">
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" role="img" aria-label="Cat's Edition theme showcasing its real FollowTheLyrics sidebar and Home screen">
 <defs>
-<radialGradient id="bg"><stop stop-color="#2b1444"/><stop offset="1" stop-color="#0b0813"/></radialGradient>
-<linearGradient id="border" x2="1" y2="1"><stop stop-color="#d5a3ff"/><stop offset=".5" stop-color="#7231bc"/><stop offset="1" stop-color="#cf8fff"/></linearGradient>
-<linearGradient id="ui" x2="0" y2="1"><stop stop-color="#1b112d"/><stop offset="1" stop-color="#0f0b1c"/></linearGradient>
-<linearGradient id="panel" x2="0" y2="1"><stop stop-color="#241735"/><stop offset="1" stop-color="#1b102c"/></linearGradient>
-<linearGradient id="violet" x2="0" y2="1"><stop stop-color="#874bc9"/><stop offset="1" stop-color="#593491"/></linearGradient>
-<linearGradient id="title" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".62" stop-color="#f6efff"/><stop offset="1" stop-color="#b98df0"/></linearGradient>
-<filter id="blur"><feGaussianBlur stdDeviation="11"/></filter>
+<radialGradient id="back" cx=".5" cy=".4" r=".75"><stop stop-color="#281238"/><stop offset="1" stop-color="#0a0712"/></radialGradient>
+<linearGradient id="main" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#392248"/><stop offset="1" stop-color="#2b2034"/></linearGradient>
+<linearGradient id="heading" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".65" stop-color="#f8efff"/><stop offset="1" stop-color="#c891fb"/></linearGradient>
+<linearGradient id="album" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#4dd3ff"/><stop offset=".5" stop-color="#86eeea"/><stop offset="1" stop-color="#bd64e4"/></linearGradient>
+<filter id="aura" x="-35%" y="-35%" width="170%" height="170%"><feGaussianBlur stdDeviation="13"/></filter>
 </defs>
-<rect width="1600" height="900" fill="url(#bg)"/>
-<path d="M0 0H224L0 224Z" fill="#9c38e8" opacity=".8"/><path d="M1600 690V900H1390Z" fill="#8734d8" opacity=".65"/>
-<path d="M0 490C190 320 210 250 0 130M1600 410C1450 520 1530 580 1600 630" fill="none" stroke="#7436ae" stroke-width="3" opacity=".5"/>
-<g fill="#c79bfa" font-family="DejaVu Sans,Arial,sans-serif" text-anchor="middle" letter-spacing="9"><text x="800" y="77" font-size="31">FOLLOWTHELYRICS</text></g>
-<path d="M410 67H535M1065 67H1190" stroke="#a44de5" stroke-width="3"/>
-<rect x="686" y="103" width="228" height="54" rx="27" fill="none" stroke="#eddbff" stroke-width="2.4"/><text x="800" y="139" fill="white" text-anchor="middle" font-family="Arial,sans-serif" font-size="26" letter-spacing="7">ADD-ON</text>
-<!-- soft violet UI glow -->
-<rect x="275" y="170" width="1050" height="443" rx="26" fill="#a543ff" opacity=".36" filter="url(#blur)"/>
-<!-- UI shell -->
-<rect x="272" y="170" width="1056" height="443" rx="25" fill="url(#ui)" stroke="url(#border)" stroke-width="4"/>
-<rect x="272" y="170" width="1056" height="53" rx="24" fill="#251533"/>
-<rect x="272" y="194" width="1056" height="29" fill="#251533"/>
-<circle cx="308" cy="197" r="6" fill="#ab72f0"/><circle cx="326" cy="197" r="6" fill="#9a56d7"/>
-<text x="350" y="203" fill="#f3eaff" font-size="20" font-family="Arial,sans-serif" font-weight="700">FollowTheLyrics</text>
-<g stroke="#c5b2df" stroke-width="2" fill="none"><path d="M1248 193h13M1280 187h11v11h-11M1308 187l11 11m0-11l-11 11"/></g>
-<!-- Sidebar -->
-<rect x="277" y="225" width="229" height="383" fill="#140b22"/>
-<rect x="292" y="258" width="201" height="41" rx="10" fill="url(#violet)"/>
-<g font-family="Arial,sans-serif" font-size="20" fill="#dfceef">
-<text x="328" y="286" fill="#fff" font-weight="700">⌂  Home</text>
-<text x="328" y="345">▣  Display</text>
-<text x="328" y="398">✎  Style</text>
-<text x="328" y="451">♫  Music</text>
-<text x="328" y="504">◇  Games</text>
-<text x="328" y="557">⚙  General</text>
+<rect width="1600" height="900" fill="url(#back)"/>
+<path d="M0 0h215L0 210z" fill="#a02bed" opacity=".8"/><path d="M1600 720v180h-218z" fill="#7433c6" opacity=".8"/>
+<path d="M0 415Q140 275 0 172M1600 448Q1505 550 1600 610" fill="none" stroke="#8f3ed0" stroke-width="3" opacity=".5"/>
+<text x="800" y="61" fill="#d9a8ff" font-family="Arial,sans-serif" font-size="30" text-anchor="middle" letter-spacing="9">FOLLOWTHELYRICS</text>
+<path d="M415 51H540M1060 51H1185" stroke="#a75ce2" stroke-width="3"/>
+<rect x="694" y="78" width="212" height="46" rx="23" stroke="#dfb9f4" stroke-width="2.5" fill="#0b0813"/>
+<text x="800" y="109" fill="#fff" font-family="Arial,sans-serif" font-size="24" letter-spacing="7" text-anchor="middle">ADD-ON</text>
+<!-- Actual Cat's Edition interface shown inside a compact widescreen window -->
+<rect x="202" y="147" width="1198" height="478" rx="20" fill="#8f36e8" opacity=".52" filter="url(#aura)"/>
+<rect x="202" y="147" width="1198" height="478" rx="17" fill="#2f203b" stroke="#a773da" stroke-width="3"/>
+<clipPath id="window"><rect x="204" y="149" width="1194" height="474" rx="15"/></clipPath>
+<g clip-path="url(#window)">
+<rect x="204" y="149" width="127" height="474" fill="#0e081a"/>
+<rect x="331" y="149" width="1067" height="474" fill="url(#main)"/>
+<!-- sidebar: no fake tabs -->
+<text x="215" y="175" fill="#f3e8fa" font-size="10" font-family="Arial,sans-serif" font-weight="700">▶ FollowTheLyrics</text>
+<text x="215" y="190" fill="#b576ef" font-size="7.5" font-family="Arial,sans-serif" font-weight="700">Cat's Edition / MIDNIGHT VIOLET</text>
+<rect x="209" y="216" width="115" height="29" rx="8" fill="#3c2455" stroke="#8752ad"/>
+<g fill="#d6c3e9" font-family="Arial,sans-serif" font-size="10.6">
+<text x="221" y="235" fill="#fff" font-weight="700">⌂  Now Playing</text>
+<text x="221" y="270">▣  Display</text>
+<text x="221" y="297">✦  Style</text>
+<text x="221" y="324">♫  Music</text>
+<text x="221" y="351">◇  Games</text>
+<text x="221" y="378">▤  Shortcuts</text>
+<text x="221" y="405">♧  Add-ons</text>
+<text x="221" y="432">⚙  Settings</text>
 </g>
-<path d="M292 571h199" stroke="#62416f"/>
-<!-- Content cards -->
-<rect x="523" y="244" width="371" height="176" rx="15" fill="url(#panel)" stroke="#62407d" stroke-width="2"/>
-<rect x="910" y="244" width="395" height="176" rx="15" fill="url(#panel)" stroke="#62407d" stroke-width="2"/>
-<g fill="#eee5f8" font-family="Arial,sans-serif"><text x="546" y="277" font-size="19" font-weight="700">NOW PLAYING</text><text x="933" y="277" font-size="19" font-weight="700">LIVE LYRICS</text></g>
-<rect x="547" y="299" width="100" height="96" rx="10" fill="#46246c"/>
-<path d="M547 376l55-73 45 60m-100-12l39-52 60 74" stroke="#af54ed" stroke-width="7" fill="none" opacity=".7"/>
-<text x="667" y="326" fill="#fff" font-family="Arial" font-size="24" font-weight="700">Neon Rain</text><text x="667" y="353" fill="#baa4ca" font-family="Arial" font-size="16">The Midnight Static</text>
-<rect x="668" y="373" width="198" height="6" rx="3" fill="#4a3b61"/><rect x="668" y="373" width="99" height="6" rx="3" fill="#b075ee"/>
-<g text-anchor="middle" font-family="Arial,sans-serif"><text x="1107" y="310" fill="#9082a8" font-size="18">Through the city lights</text><text x="1107" y="349" fill="#f5eaff" font-size="26" font-weight="700">Neon rain keeps falling</text><text x="1107" y="383" fill="#9082a8" font-size="18">On a world still waking</text></g>
-<rect x="523" y="437" width="782" height="148" rx="15" fill="url(#panel)" stroke="#62407d" stroke-width="2"/>
-<g font-family="Arial,sans-serif"><text x="547" y="472" fill="#fff" font-size="22" font-weight="700">CAT'S EDITION</text><text x="547" y="496" fill="#b9a2c9" font-size="16">Choose which parts of the interface to customise</text></g>
-<rect x="1208" y="451" width="73" height="30" rx="15" fill="#7839c0"/><circle cx="1263" cy="466" r="12" fill="#fff"/>
-<g font-family="Arial,sans-serif" font-size="18" fill="#eee4f9">
-<rect x="552" y="531" width="22" height="22" rx="5" fill="#9050dd"/><path d="M558 542l5 5 7-10" fill="none" stroke="#fff" stroke-width="3"/>
-<text x="587" y="549">Sidebar</text>
-<rect x="731" y="531" width="22" height="22" rx="5" fill="#9050dd"/><path d="M737 542l5 5 7-10" fill="none" stroke="#fff" stroke-width="3"/>
-<text x="766" y="549">Accent colours</text>
-<rect x="1029" y="531" width="22" height="22" rx="5" fill="#9050dd"/><path d="M1035 542l5 5 7-10" fill="none" stroke="#fff" stroke-width="3"/>
-<text x="1064" y="549">Lyrics style</text>
+<text x="214" y="605" fill="#a66cd4" font-family="Arial,sans-serif" font-size="8">Cat's Edition • v1.6.0</text>
+<!-- Header: status upper right, branded title strip -->
+<rect x="331" y="149" width="1067" height="38" fill="#30233a" opacity=".7"/>
+<rect x="1257" y="156" width="111" height="23" rx="12" fill="#4a3a53"/>
+<circle cx="1270" cy="167" r="9" fill="#31a3cf" stroke="#c8d1ff"/><text x="1284" y="169" fill="#eee7f5" font-size="10" font-family="Arial,sans-serif">Set Sail</text>
+<circle cx="1382" cy="167" r="9" fill="#a65cdd"/><path d="M1377 167l4 4 6-7" fill="none" stroke="white" stroke-width="2"/>
+<rect x="347" y="196" width="1035" height="23" rx="7" fill="#120b20"/>
+<text x="360" y="211" fill="#f3ebfc" font-size="10" font-weight="700" font-family="Arial,sans-serif">FollowTheLyrics  —  Cat's Edition</text>
+<path d="M347 230H1382" stroke="#765586"/>
+<!-- Home heading from reference -->
+<text x="347" y="256" fill="#fff" font-family="Arial,sans-serif" font-size="28">Home</text>
+<text x="426" y="255" fill="#ad9bb7" font-family="Arial,sans-serif" font-size="11">What's playing, and the essentials at hand.</text>
+<!-- NOW PLAYING and LIVE LYRICS in one large container -->
+<rect x="347" y="268" width="1035" height="188" rx="14" fill="#170e27" stroke="#643a88" stroke-width="1.5"/>
+<text x="364" y="286" fill="#c69aee" font-family="Arial,sans-serif" font-size="9" font-weight="700">NOW PLAYING</text>
+<rect x="364" y="294" width="1001" height="100" rx="10" fill="#21162b" stroke="#3b2946"/>
+<!-- tiny album art, matching screenshot placement -->
+<rect x="374" y="300" width="88" height="87" rx="11" fill="url(#album)"/>
+<path d="M379 367l22-43 17 20 24-37 18 42M388 381l18-26 13 14 29-34" stroke="#f6eeff" stroke-width="4" fill="none" opacity=".72"/>
+<text x="474" y="317" fill="#a99aae" font-family="Arial,sans-serif" font-size="9">•••  Paused</text>
+<text x="474" y="346" fill="#fff" font-family="Arial,sans-serif" font-size="25" font-weight="700">Set Sail</text>
+<text x="474" y="361" fill="#ad9cac" font-family="Arial,sans-serif" font-size="10">Yue</text>
+<rect x="474" y="372" width="869" height="3" rx="1.5" fill="#6a5570"/>
+<rect x="474" y="372" width="129" height="3" rx="1.5" fill="#ba70ed"/>
+<circle cx="603" cy="373.5" r="5" fill="#b76deb"/>
+<text x="474" y="386" fill="#a89aac" font-family="Arial,sans-serif" font-size="8">0:18</text>
+<text x="1342" y="386" fill="#a89aac" text-anchor="end" font-family="Arial,sans-serif" font-size="8">3:11</text>
+<text x="364" y="408" fill="#c69aee" font-family="Arial,sans-serif" font-size="9" font-weight="700">LIVE LYRICS</text>
+<rect x="364" y="417" width="1001" height="28" rx="8" fill="#21162b" stroke="#44304e"/>
+<text x="376" y="435" fill="#e4d7ed" font-family="Arial,sans-serif" font-size="13">Breaking waves to the next page</text>
+<!-- Three actual navigation cards in screenshot -->
+<rect x="347" y="465" width="336" height="48" rx="13" fill="#57405f" opacity=".85"/>
+<rect x="691" y="465" width="333" height="48" rx="13" fill="#57405f" opacity=".85"/>
+<rect x="1032" y="465" width="350" height="48" rx="13" fill="#57405f" opacity=".85"/>
+<g font-family="Arial,sans-serif">
+<circle cx="367" cy="489" r="13" fill="#796387"/><text x="362" y="494" font-size="14" fill="#fff">▣</text>
+<text x="388" y="482" fill="#c9b8cb" font-size="10">Display</text><text x="388" y="499" fill="#fff" font-size="13">Edit</text>
+<circle cx="712" cy="489" r="13" fill="#796387"/><text x="708" y="494" font-size="14" fill="#fff">✦</text>
+<text x="734" y="482" fill="#c9b8cb" font-size="10">Style</text><text x="734" y="499" fill="#fff" font-size="13">Album · Kinetic</text>
+<circle cx="1054" cy="489" r="13" fill="#796387"/><text x="1049" y="494" font-size="13" fill="#fff">◇</text>
+<text x="1076" y="482" fill="#c9b8cb" font-size="10">Detected game</text><text x="1076" y="499" fill="#fff" font-size="13">Unknown game (fullscreen)</text>
 </g>
-<path d="M330 645h940" stroke="#9e43e5" opacity=".55" stroke-width="3"/>
-<text x="800" y="754" text-anchor="middle" fill="url(#title)" font-family="Arial,DejaVu Sans,sans-serif" font-weight="900" font-size="108" letter-spacing="-2">CAT'S EDITION</text>
-<text x="800" y="810" text-anchor="middle" fill="#e7d9fa" font-family="Arial,sans-serif" font-size="29" letter-spacing="13">MIDNIGHT VIOLET THEME</text>
-<path d="M480 868H635M966 868H1120" stroke="#9452db" stroke-width="3"/>
-<text x="800" y="882" text-anchor="middle" fill="#e4b7ff" font-family="Arial,sans-serif" font-size="24" letter-spacing="5">BY VALLERYJS</text>
+<!-- Actual display mode / try without music area -->
+<rect x="347" y="522" width="1035" height="86" rx="12" fill="#100a1b"/>
+<text x="364" y="543" font-family="Arial,sans-serif" font-size="12" fill="#e9ddf1">Display mode</text>
+<rect x="1233" y="532" width="135" height="20" rx="10" fill="#292034"/>
+<rect x="1286" y="533" width="32" height="18" rx="9" fill="#ad6ce3"/>
+<g font-family="Arial,sans-serif" font-size="10" fill="#d6c8df"><text x="1243" y="546">Classic</text><text x="1294" y="546" fill="#120b20">Edit</text><text x="1324" y="546">Typewriter</text></g>
+<path d="M360 558H1369" stroke="#30223c"/>
+<text x="364" y="580" font-family="Arial,sans-serif" font-size="12" fill="#eee3f6">Try without music</text>
+<text x="364" y="593" font-family="Arial,sans-serif" font-size="9" fill="#aa98b5">Demo lyrics, to tune the style.</text>
+<circle cx="1357" cy="578" r="9" fill="#4b4650"/><text x="1354" y="581" font-family="Arial,sans-serif" font-size="10" fill="#e9e3ed">×</text>
+</g>
+<text x="800" y="746" font-family="Arial,sans-serif" text-anchor="middle" fill="url(#heading)" font-size="109" font-weight="900" letter-spacing="-2">CAT'S EDITION</text>
+<path d="M308 799H433M1167 799H1292" stroke="#ac6bdb" stroke-width="3"/>
+<text x="800" y="813" font-family="Arial,sans-serif" font-size="32" text-anchor="middle" fill="#eadbf4" letter-spacing="12">MIDNIGHT VIOLET THEME</text>
+<rect x="659" y="842" width="282" height="43" rx="22" fill="#11091f" stroke="#ca97e5" stroke-width="2"/>
+<text x="800" y="869" font-family="Arial,sans-serif" font-size="22" text-anchor="middle" fill="#e0a1ff" letter-spacing="5">BY VALLERYJS</text>
 </svg>
