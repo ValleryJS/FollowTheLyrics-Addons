@@ -34,5 +34,6 @@ jobs:
           git add addons/multi-monitor/thumbnail.png
           if ! git diff --cached --quiet; then
             git commit -m "Render Multi-Monitor listing thumbnail"
+            git pull --rebase origin main
             git push
           fi
