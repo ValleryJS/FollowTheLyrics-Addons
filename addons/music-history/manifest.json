@@ -1,0 +1,34 @@
+{
+  "id": "music-history",
+  "name": "Music History",
+  "version": "1.0.0",
+  "type": "ftl",
+  "api_version": 1,
+  "entry": "addon.py",
+  "author": "ValleryJS",
+  "description": "Private, local listening history with searchable tracks and listening statistics.",
+  "tab": {
+    "title": {
+      "en": "History",
+      "fr": "Historique",
+      "es": "Historial",
+      "zh": "历史",
+      "ru": "История",
+      "ja": "履歴"
+    },
+    "hint": {
+      "en": "Your listening history, stored on this device."
+    }
+  },
+  "listing": {
+    "homepage": "https://github.com/ValleryJS/FollowTheLyrics-Addons/tree/main/addons/music-history",
+    "instructions": "Enable tracking in the History tab. Listening history is stored locally in the add-on data directory and can be cleared at any time.",
+    "tags": [
+      "history",
+      "statistics",
+      "music",
+      "privacy",
+      "listening"
+    ]
+  }
+}
