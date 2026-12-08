@@ -1,7 +1,10 @@
 """Local listening history for FollowTheLyrics."""
 
-import sqlite3
+import json
+import os
+import tempfile
 import time
+from pathlib import Path
 from datetime import datetime, timedelta, timezone
 
 from PyQt6.QtCore import QTimer, Qt
@@ -35,46 +38,86 @@ def duration_text(value):
 
 
 class HistoryStore:
+    """Atomic JSON storage, compatible with frozen builds without sqlite3."""
+
     def __init__(self, path, clock=None):
+        self.path = Path(path)
         self.clock = clock or time.monotonic
-        self.db = sqlite3.connect(str(path))
-        self.db.row_factory = sqlite3.Row
-        self.db.execute("PRAGMA journal_mode=WAL")
-        self.db.execute("""
-            CREATE TABLE IF NOT EXISTS sessions (
-                id INTEGER PRIMARY KEY,
-                title TEXT NOT NULL,
-                artist TEXT NOT NULL,
-                album TEXT NOT NULL DEFAULT '',
-                source TEXT NOT NULL DEFAULT '',
-                started_at TEXT NOT NULL,
-                last_seen TEXT NOT NULL,
-                listened_seconds REAL NOT NULL DEFAULT 0
-            )
-        """)
-        self.db.execute("""
-            CREATE TABLE IF NOT EXISTS preferences (
-                key TEXT PRIMARY KEY,
-                value TEXT NOT NULL
-            )
-        """)
-        self.db.execute(
-            "CREATE INDEX IF NOT EXISTS history_recent "
-            "ON sessions(started_at DESC)"
-        )
-        self.db.commit()
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        self.sessions = []
+        self.preferences = {}
+        self.next_id = 1
         self.current_id = None
         self.current_identity = None
         self.playing = False
         self.last_tick = self.clock()
-        self.last_prune = 0.0
+        self.last_prune = self.clock()
+        self.last_save = self.clock()
+        self.dirty = False
+        self._load()
         self.prune()
 
+    def _load(self):
+        if not self.path.is_file():
+            return
+        try:
+            with self.path.open("r", encoding="utf-8") as file:
+                data = json.load(file)
+            if not isinstance(data, dict) or data.get("version") != 1:
+                raise ValueError("Unsupported Music History file format")
+            records = data.get("sessions", [])
+            prefs = data.get("preferences", {})
+            if not isinstance(records, list) or not isinstance(prefs, dict):
+                raise ValueError("Invalid Music History data")
+            self.sessions = [
+                record for record in records
+                if isinstance(record, dict)
+                and isinstance(record.get("id"), int)
+                and isinstance(record.get("title"), str)
+                and isinstance(record.get("artist"), str)
+                and isinstance(record.get("started_at"), str)
+                and isinstance(record.get("listened_seconds"), (int, float))
+                and not isinstance(record.get("listened_seconds"), bool)
+                and record.get("listened_seconds") >= 0
+            ]
+            self.preferences = {
+                k: str(v) for k, v in prefs.items() if isinstance(k, str)
+            }
+            self.next_id = max(
+                [record["id"] for record in self.sessions], default=0
+            ) + 1
+        except (OSError, ValueError, TypeError) as error:
+            # Do not silently overwrite an unreadable history file.
+            raise RuntimeError(
+                "Music History could not read its data file: "
+                + str(self.path)
+            ) from error
+
+    def _save(self):
+        if not self.dirty:
+            return
+        data = {
+            "version": 1,
+            "preferences": self.preferences,
+            "sessions": self.sessions,
+        }
+        descriptor, name = tempfile.mkstemp(
+            prefix=".history-", suffix=".tmp", dir=str(self.path.parent)
+        )
+        try:
+            with os.fdopen(descriptor, "w", encoding="utf-8") as file:
+                json.dump(data, file, ensure_ascii=False, separators=(",", ":"))
+                file.flush()
+                os.fsync(file.fileno())
+            os.replace(name, self.path)
+        finally:
+            if os.path.exists(name):
+                os.unlink(name)
+        self.dirty = False
+        self.last_save = self.clock()
+
     def preference(self, key, default):
-        row = self.db.execute(
-            "SELECT value FROM preferences WHERE key = ?", (key,)
-        ).fetchone()
-        return row["value"] if row else default
+        return self.preferences.get(key, default)
 
     def tracking_enabled(self):
         return self.preference("tracking", "0") == "1"
@@ -88,16 +131,15 @@ class HistoryStore:
 
     def set_preference(self, key, value):
         self.pump()
-        self.db.execute(
-            "INSERT INTO preferences(key, value) VALUES(?, ?) "
-            "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
-            (key, str(value)),
-        )
-        self.db.commit()
-        if key == "tracking" and str(value) != "1":
+        value = str(value)
+        if self.preferences.get(key) != value:
+            self.preferences[key] = value
+            self.dirty = True
+        if key == "tracking" and value != "1":
             self.stop()
         if key == "retention":
-            self.prune(force=True)
+            self.prune()
+        self._save()
 
     def stop(self):
         self.pump()
@@ -105,6 +147,7 @@ class HistoryStore:
         self.current_identity = None
         self.playing = False
         self.last_tick = self.clock()
+        self._save()
 
     def record(self, track):
         self.pump()
@@ -125,14 +168,21 @@ class HistoryStore:
             self.current_identity = identity
         if playing and self.current_id is None:
             now = utc_now()
-            cursor = self.db.execute(
-                "INSERT INTO sessions "
-                "(title, artist, album, source, started_at, last_seen) "
-                "VALUES (?, ?, ?, ?, ?, ?)",
-                (title, artist, album, source, now, now),
-            )
-            self.current_id = cursor.lastrowid
-            self.db.commit()
+            record = {
+                "id": self.next_id,
+                "title": title,
+                "artist": artist,
+                "album": album,
+                "source": source,
+                "started_at": now,
+                "last_seen": now,
+                "listened_seconds": 0.0,
+            }
+            self.sessions.append(record)
+            self.current_id = self.next_id
+            self.next_id += 1
+            self.dirty = True
+            self._save()
         self.playing = playing
         self.last_tick = self.clock()
 
@@ -146,15 +196,16 @@ class HistoryStore:
         ):
             delta = min(MAX_TICK_SECONDS, delta)
             if delta > 0:
-                self.db.execute(
-                    "UPDATE sessions "
-                    "SET listened_seconds = listened_seconds + ?, "
-                    "last_seen = ? WHERE id = ?",
-                    (delta, utc_now(), self.current_id),
-                )
-                self.db.commit()
+                for record in reversed(self.sessions):
+                    if record["id"] == self.current_id:
+                        record["listened_seconds"] += delta
+                        record["last_seen"] = utc_now()
+                        self.dirty = True
+                        break
         if now - self.last_prune >= 3600:
             self.prune()
+        if now - self.last_save >= 10:
+            self._save()
 
     def prune(self, force=False):
         days = self.retention_days()
@@ -162,76 +213,91 @@ class HistoryStore:
             cutoff = (
                 datetime.now(timezone.utc) - timedelta(days=days)
             ).isoformat(timespec="seconds")
-            self.db.execute(
-                "DELETE FROM sessions WHERE started_at < ? "
-                "AND id != COALESCE(?, -1)",
-                (cutoff, self.current_id),
-            )
-            self.db.commit()
+            kept = [
+                record for record in self.sessions
+                if record["started_at"] >= cutoff
+                or record["id"] == self.current_id
+            ]
+            if len(kept) != len(self.sessions):
+                self.sessions = kept
+                self.dirty = True
         self.last_prune = self.clock()
+        self._save()
 
     def clear(self):
         self.stop()
-        self.db.execute("DELETE FROM sessions")
-        self.db.commit()
+        self.sessions.clear()
+        self.dirty = True
+        self._save()
 
     def total(self):
-        row = self.db.execute(
-            "SELECT COUNT(*) AS entries, "
-            "COUNT(DISTINCT artist) AS artists, "
-            "COALESCE(SUM(listened_seconds), 0) AS seconds, "
-            "SUM(CASE WHEN listened_seconds >= ? THEN 1 ELSE 0 END) "
-            "AS plays FROM sessions",
-            (QUALIFY_SECONDS,),
-        ).fetchone()
-        return dict(row)
+        return {
+            "entries": len(self.sessions),
+            "artists": len({
+                row["artist"] for row in self.sessions
+            }),
+            "seconds": sum(
+                row["listened_seconds"] for row in self.sessions
+            ),
+            "plays": sum(
+                row["listened_seconds"] >= QUALIFY_SECONDS
+                for row in self.sessions
+            ),
+        }
 
     def recent(self, query="", minimum="", limit=250):
-        sql = (
-            "SELECT title, artist, source, started_at, listened_seconds "
-            "FROM sessions WHERE 1=1"
-        )
-        params = []
-        if minimum:
-            sql += " AND started_at >= ?"
-            params.append(minimum)
-        if query.strip():
-            # Escape LIKE wildcards in user searches.
-            term = query.strip()[:120]
-            term = term.replace("\\", "\\\\").replace("%", "\\%")
-            term = term.replace("_", "\\_")
-            sql += (
-                " AND (title LIKE ? ESCAPE '\\' "
-                "OR artist LIKE ? ESCAPE '\\')"
+        needle = query.strip()[:120].casefold()
+        records = (
+            row for row in self.sessions
+            if (not minimum or row["started_at"] >= minimum)
+            and (
+                not needle or needle in row["title"].casefold()
+                or needle in row["artist"].casefold()
             )
-            params.extend((f"%{term}%", f"%{term}%"))
-        sql += " ORDER BY started_at DESC, id DESC LIMIT ?"
-        params.append(min(1000, max(1, int(limit))))
-        return list(self.db.execute(sql, params))
+        )
+        return sorted(
+            records,
+            key=lambda row: (row["started_at"], row["id"]),
+            reverse=True,
+        )[:min(1000, max(1, int(limit)))]
 
     def top_songs(self, limit=8):
-        return list(self.db.execute(
-            "SELECT title, artist, COUNT(*) AS plays, "
-            "SUM(listened_seconds) AS seconds FROM sessions "
-            "WHERE listened_seconds >= ? "
-            "GROUP BY title COLLATE NOCASE, artist COLLATE NOCASE "
-            "ORDER BY plays DESC, seconds DESC LIMIT ?",
-            (QUALIFY_SECONDS, limit),
-        ))
+        grouped = {}
+        for record in self.sessions:
+            if record["listened_seconds"] < QUALIFY_SECONDS:
+                continue
+            key = (record["title"].casefold(), record["artist"].casefold())
+            if key not in grouped:
+                grouped[key] = {
+                    "title": record["title"], "artist": record["artist"],
+                    "plays": 0, "seconds": 0.0,
+                }
+            grouped[key]["plays"] += 1
+            grouped[key]["seconds"] += record["listened_seconds"]
+        return sorted(
+            grouped.values(),
+            key=lambda row: (-row["plays"], -row["seconds"]),
+        )[:limit]
 
     def top_artists(self, limit=8):
-        return list(self.db.execute(
-            "SELECT artist, COUNT(*) AS plays, "
-            "SUM(listened_seconds) AS seconds FROM sessions "
-            "WHERE listened_seconds >= ? "
-            "GROUP BY artist COLLATE NOCASE "
-            "ORDER BY plays DESC, seconds DESC LIMIT ?",
-            (QUALIFY_SECONDS, limit),
-        ))
+        grouped = {}
+        for record in self.sessions:
+            if record["listened_seconds"] < QUALIFY_SECONDS:
+                continue
+            key = record["artist"].casefold()
+            if key not in grouped:
+                grouped[key] = {
+                    "artist": record["artist"], "plays": 0, "seconds": 0.0,
+                }
+            grouped[key]["plays"] += 1
+            grouped[key]["seconds"] += record["listened_seconds"]
+        return sorted(
+            grouped.values(),
+            key=lambda row: (-row["plays"], -row["seconds"]),
+        )[:limit]
 
     def close(self):
         self.stop()
-        self.db.close()
 
 
 def notify():
@@ -246,7 +312,7 @@ def on_enable(app_api):
     global api, store, heartbeat
     api = app_api
     api.data_dir.mkdir(parents=True, exist_ok=True)
-    store = HistoryStore(api.data_dir / "history.sqlite3")
+    store = HistoryStore(api.data_dir / "history.json")
     heartbeat = QTimer()
     heartbeat.setInterval(HEARTBEAT_MS)
     heartbeat.timeout.connect(store.pump)

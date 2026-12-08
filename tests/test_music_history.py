@@ -44,7 +44,7 @@ def test_manifest_has_native_tab_and_no_network_dependencies():
 def test_tracking_is_opt_in_and_counts_playback_not_pauses(tmp_path):
     addon = module()
     clock = [0.0]
-    history = addon.HistoryStore(tmp_path / "history.sqlite3", clock=lambda: clock[0])
+    history = addon.HistoryStore(tmp_path / "history.json", clock=lambda: clock[0])
     assert not history.tracking_enabled()
     history.record(track())
     assert history.total()["entries"] == 0
@@ -78,7 +78,7 @@ def test_tracking_is_opt_in_and_counts_playback_not_pauses(tmp_path):
 def test_search_filters_literal_percent_and_underscore(tmp_path):
     addon = module()
     clock = [0.0]
-    history = addon.HistoryStore(tmp_path / "history.sqlite3", clock=lambda: clock[0])
+    history = addon.HistoryStore(tmp_path / "history.json", clock=lambda: clock[0])
     history.set_preference("tracking", "1")
     history.record(track(title="100% Real_song"))
     assert len(history.recent("100%")) == 1
@@ -90,7 +90,7 @@ def test_search_filters_literal_percent_and_underscore(tmp_path):
 def test_disabling_and_clearing_does_not_remove_preferences(tmp_path):
     addon = module()
     clock = [0.0]
-    history = addon.HistoryStore(tmp_path / "history.sqlite3", clock=lambda: clock[0])
+    history = addon.HistoryStore(tmp_path / "history.json", clock=lambda: clock[0])
     history.set_preference("tracking", "1")
     history.set_preference("retention", "30")
     history.record(track())
@@ -101,10 +101,48 @@ def test_disabling_and_clearing_does_not_remove_preferences(tmp_path):
     history.close()
 
 
+def test_history_persists_after_reopen(tmp_path):
+    addon = module()
+    clock = [0.0]
+    path = tmp_path / "history.json"
+    first = addon.HistoryStore(path, clock=lambda: clock[0])
+    first.set_preference("tracking", "1")
+    first.record(track(title="Persisted song"))
+    clock[0] += 6
+    first.pump()
+    first.close()
+
+    second = addon.HistoryStore(path, clock=lambda: clock[0])
+    assert second.tracking_enabled()
+    assert second.total()["entries"] == 1
+    assert second.recent("Persisted song")[0]["listened_seconds"] == 6
+    second.close()
+
+
+def test_corrupt_file_is_not_overwritten(tmp_path):
+    import pytest
+    addon = module()
+    path = tmp_path / "history.json"
+    path.write_text("{unreadable", encoding="utf-8")
+    with pytest.raises(RuntimeError, match="could not read"):
+        addon.HistoryStore(path)
+    assert path.read_text(encoding="utf-8") == "{unreadable"
+
+
+def test_existing_sqlite_file_is_untouched(tmp_path):
+    addon = module()
+    legacy = tmp_path / "history.sqlite3"
+    legacy.write_bytes(b"SQLite legacy data")
+    history = addon.HistoryStore(tmp_path / "history.json")
+    history.set_preference("tracking", "1")
+    history.close()
+    assert legacy.read_bytes() == b"SQLite legacy data"
+
+
 def test_native_history_tab_can_render(tmp_path):
     addon = module()
     app = QApplication.instance() or QApplication([])
-    addon.store = addon.HistoryStore(tmp_path / "history.sqlite3")
+    addon.store = addon.HistoryStore(tmp_path / "history.json")
 
     class Card:
         def __init__(self, _title=None, _hint=None):

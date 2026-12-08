@@ -1,12 +1,12 @@
 {
   "id": "music-history",
   "name": "Music History",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "type": "ftl",
   "api_version": 1,
   "entry": "addon.py",
   "author": "ValleryJS",
-  "description": "Private, local listening history with searchable tracks and listening statistics.",
+  "description": "Private music listening history with dependency-free local JSON storage.",
   "tab": {
     "title": {
       "en": "History",
@@ -22,7 +22,7 @@
   },
   "listing": {
     "homepage": "https://github.com/ValleryJS/FollowTheLyrics-Addons/tree/main/addons/music-history",
-    "instructions": "Enable tracking in the History tab. Listening history is stored locally in the add-on data directory and can be cleared at any time.",
+    "instructions": "Install the ZIP and enable recording in the History tab. All data is stored locally as history.json; no SQLite module is required.",
     "tags": [
       "history",
       "statistics",

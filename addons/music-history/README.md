@@ -1,6 +1,6 @@
 # Music History
 
-A dedicated **History** tab for FollowTheLyrics. Tracks are stored in a local SQLite database. Nothing is sent to an external service.
+A dedicated **History** tab for FollowTheLyrics. Tracks are stored in a local JSON file. Nothing is sent to an external service.
 
 ## Features
 
@@ -19,8 +19,12 @@ Open **History** and switch on **Record listening history**. Tracking is **off b
 
 ## Data and privacy
 
-The database is stored at `api.data_dir / "history.sqlite3"`. Clearing history deletes rows from the database, and disabling tracking stops further recording. Retention pruning happens at startup and periodically. Records are only created when playback is reported as playing.
+The file is stored at `api.data_dir / "history.json"`. Writes are atomic and use only Python standard-library modules available in the packaged application. Clearing history deletes recorded sessions, and disabling tracking stops further recording. Retention pruning happens at startup and periodically. Records are only created when playback is reported as playing.
 
 A **play** is counted after 15 seconds of listening. Short skips still appear in the history list, but do not count toward most-played rankings. Playtime is measured using monotonic clock intervals and saved regularly. Missing or delayed player events and computer sleep can make playtime an estimate rather than an exact audio sample count.
 
 No account, network access or external service is required. The add-on does not capture audio or save lyric contents. Removing the add-on may leave local data until the user deletes its data directory.
+
+## Storage compatibility
+
+Music History 1.1 uses JSON because the packaged FollowTheLyrics Python runtime does not include `sqlite3`. It needs no database module or third-party dependency. The earlier 1.0 `history.sqlite3` file is not read or modified by this release. If the earlier release created one, keep it as a backup; the new history starts independently in `history.json`.
