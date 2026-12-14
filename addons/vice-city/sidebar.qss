@@ -1,0 +1,7 @@
+QFrame#ThemeSidebar { background: qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 #21132e,stop:0.6 #101528,stop:1 #121021); border: none; border-right: 1px solid #55405f; }
+QLabel[themeBrand="true"] { color:#fff1e9; font-size:16px; font-weight:800; font-style:italic; padding:8px 4px 2px 4px; }
+QLabel[themeEdition="true"] { color:#ff80c8; font-size:10px; font-weight:700; padding:0 4px 12px 4px; }
+QLabel[themeFooter="true"] { color:#72dce2; font-size:10px; padding:12px 4px; }
+QPushButton[themeNav="true"] { color:#cfc4db; text-align:left; background:transparent; border:1px solid transparent; padding:12px 14px; border-radius:8px; font-size:13px; font-weight:500; }
+QPushButton[themeNav="true"]:hover { color:#ffffff; background:#28203c; border-color:#526b84; }
+QPushButton[themeNav="true"][active="true"] { color:#fff4fb; background:qlineargradient(x1:0,y1:0,x2:1,y2:0,stop:0 #65325a,stop:1 #272c4b); border:1px solid #d65b9f; font-weight:700; }

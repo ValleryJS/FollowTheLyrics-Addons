@@ -1,0 +1,2 @@
+QFrame#ThemeNowPlaying { background:qlineargradient(x1:0,y1:0,x2:1,y2:1,stop:0 #30203b,stop:0.5 #201a32,stop:1 #142b39); border:1px solid #80506c; border-radius:18px; }
+QFrame#ThemeTrackFrame { background:#21182e; border:1px solid #664263; border-radius:12px; }

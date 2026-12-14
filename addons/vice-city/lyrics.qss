@@ -1,0 +1,1 @@
+QFrame#ThemeLyricsFrame { background:qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 #251830,stop:1 #16192b); border:1px solid #7d426b; border-radius:14px; }
