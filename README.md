@@ -6,6 +6,7 @@ Independent add-ons for [FollowTheLyrics](https://github.com/War3l/FollowTheLyri
 
 | Add-on | Folder | Status |
 | --- | --- | --- |
+| **Discord Rich Presence Extended (RPC+)** | [`addons/discord-track-status/`](addons/discord-track-status/) | v0.3.0, complete source; requires Discord Rich Presence 1.1.5 |
 | **Vice City Theme** | [`addons/vice-city/`](addons/vice-city/) | v1.1.0, complete source |
 | **Cat's Edition Theme** | [`addons/cats-edition/`](addons/cats-edition/) | v1.5.0, complete source |
 | **Multi-Monitor** | [`addons/multi-monitor/`](addons/multi-monitor/) | Final source ZIP needed |

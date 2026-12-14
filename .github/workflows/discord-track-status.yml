@@ -1,0 +1,85 @@
+name: Release RPC+
+on:
+  push:
+    branches: [main]
+    paths:
+      - addons/discord-track-status/**
+      - assets/discord-track-status/**
+      - .github/workflows/discord-track-status.yml
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: discord-track-status-release
+  cancel-in-progress: false
+jobs:
+  package:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install 'Pillow>=11.3,<13'
+      - name: Validate source and thumbnail
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from PIL import Image
+          root = Path('addons/discord-track-status')
+          manifest = json.loads((root / 'manifest.json').read_text(encoding='utf-8'))
+          assert manifest['id'] == 'discord-track-status'
+          assert manifest['type'] == 'ftl' and manifest['api_version'] == 1
+          compile((root / manifest['entry']).read_text(encoding='utf-8'), manifest['entry'], 'exec')
+          assert len({s['key'] for s in manifest['settings']}) == len(manifest['settings'])
+          assert next(s for s in manifest['settings'] if s['key'] == 'experimental_live_lyrics')['default'] is False
+          thumbnail = root / 'thumbnail.png'
+          if not thumbnail.exists():
+              with Image.open('assets/discord-track-status/thumbnail.avif') as image:
+                  assert image.size == (1280, 640)
+                  image.convert('RGB').save(thumbnail, optimize=True)
+          with Image.open(thumbnail) as image:
+              assert image.format == 'PNG' and image.size == (1280, 640)
+              image.verify()
+          PY
+      - name: Commit rendered thumbnail
+        run: |
+          git add addons/discord-track-status/thumbnail.png
+          if ! git diff --cached --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "Add RPC+ thumbnail"
+            git push origin HEAD:main
+          fi
+      - name: Package
+        run: python tools/package_addon.py discord-track-status
+      - name: Verify ZIP
+        run: |
+          python - <<'PY'
+          import json, pathlib, zipfile
+          path = next(pathlib.Path('dist').glob('discord-track-status-*.zip'))
+          with zipfile.ZipFile(path) as archive:
+              assert archive.testzip() is None
+              manifest = json.loads(archive.read('manifest.json'))
+              assert {manifest['entry'], 'README.md', 'thumbnail.png'} <= set(archive.namelist())
+          PY
+          sha256sum dist/*.zip > dist/SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: discord-track-status-package
+          path: dist/
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION=$(python -c 'import json; print(json.load(open("addons/discord-track-status/manifest.json"))["version"])')
+          TAG="discord-track-status-v$VERSION"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release already exists; published assets are unchanged."
+            exit 0
+          fi
+          gh release create "$TAG" dist/*.zip dist/SHA256SUMS.txt addons/discord-track-status/thumbnail.png --target "$(git rev-parse HEAD)" --title "Discord Rich Presence Extended (RPC+) $VERSION" --notes "Requires Discord Rich Presence 1.1.5. Custom status, rotation, experimental live lyrics and scrolling, buttons, artwork and presets. Install the ZIP via Add-ons. Experimental rendering options depend on the Discord client."

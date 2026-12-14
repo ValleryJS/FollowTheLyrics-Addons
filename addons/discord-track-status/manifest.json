@@ -1,0 +1,136 @@
+{
+  "id": "discord-track-status",
+  "name": "Discord Rich Presence Extended (RPC+)",
+  "version": "0.3.0",
+  "type": "ftl",
+  "api_version": 1,
+  "entry": "addon.py",
+  "author": "ValleryJS",
+  "description": "Custom Discord member status, live lyrics, rotation, scrolling, links, artwork, presets and a live preview. Extends Discord Rich Presence 1.1.5; shares enabled status text with Discord.",
+  "tab": {
+    "title": "RPC+",
+    "hint": "Configure and preview Discord Rich Presence."
+  },
+  "settings": [
+    {
+      "key": "status_format",
+      "type": "text",
+      "label": "Member list format",
+      "default": "{artist} - {title}"
+    },
+    {
+      "key": "rotate",
+      "type": "boolean",
+      "label": "Rotate member list status",
+      "default": false
+    },
+    {
+      "key": "rotation_formats",
+      "type": "text",
+      "label": "Rotation formats (separate with |)",
+      "default": "{artist} - {title}|{album}|{platform}"
+    },
+    {
+      "key": "experimental_live_lyrics",
+      "type": "boolean",
+      "label": "EXPERIMENTAL: Live lyrics in Discord member list",
+      "default": false
+    },
+    {
+      "key": "scroll",
+      "type": "boolean",
+      "label": "EXPERIMENTAL: Scroll long member list text",
+      "default": false
+    },
+    {
+      "key": "scroll_width",
+      "type": "text",
+      "label": "Scrolling width (characters)",
+      "default": "32"
+    },
+    {
+      "key": "instrumental",
+      "type": "text",
+      "label": "Status during lyric gaps (blank = song status)",
+      "default": ""
+    },
+    {
+      "key": "interval",
+      "type": "text",
+      "label": "RPC update interval in seconds (minimum 5)",
+      "default": "5"
+    },
+    {
+      "key": "custom_buttons",
+      "type": "boolean",
+      "label": "Use custom buttons instead of original Links button",
+      "default": false
+    },
+    {
+      "key": "button1_label",
+      "type": "text",
+      "label": "Button 1 label",
+      "default": "Links"
+    },
+    {
+      "key": "button1_url",
+      "type": "text",
+      "label": "Button 1 URL",
+      "default": "https://linktr.ee/FollowTheLyrics"
+    },
+    {
+      "key": "button2_label",
+      "type": "text",
+      "label": "Button 2 label",
+      "default": ""
+    },
+    {
+      "key": "button2_url",
+      "type": "text",
+      "label": "Button 2 URL",
+      "default": ""
+    },
+    {
+      "key": "song_button",
+      "type": "boolean",
+      "label": "Add a Find song button if a slot is free",
+      "default": false
+    },
+    {
+      "key": "logo_url",
+      "type": "text",
+      "label": "Custom logo HTTPS URL (blank = original)",
+      "default": ""
+    },
+    {
+      "key": "large_hover",
+      "type": "text",
+      "label": "Large artwork hover format (blank = original)",
+      "default": ""
+    },
+    {
+      "key": "small_hover",
+      "type": "text",
+      "label": "Small artwork hover format (blank = original)",
+      "default": ""
+    },
+    {
+      "key": "platform",
+      "type": "boolean",
+      "label": "Show source platform in expanded presence",
+      "default": false
+    },
+    {
+      "key": "click_song",
+      "type": "boolean",
+      "label": "EXPERIMENTAL: Clickable song details",
+      "default": false
+    },
+    {
+      "key": "click_artist",
+      "type": "boolean",
+      "label": "EXPERIMENTAL: Clickable artist state when available",
+      "default": false
+    }
+  ]
+}
