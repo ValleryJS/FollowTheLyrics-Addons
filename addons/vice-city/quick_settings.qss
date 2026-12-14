@@ -1,1 +1,1 @@
-QFrame#ThemeQuickSettings { background:#171b2e; border:1px solid #36576a; border-radius:14px; }
+QFrame#ThemeQuickSettings { background:#172a36; border:1px solid #54777e; border-top:3px solid #e6ac76; border-radius:3px; }

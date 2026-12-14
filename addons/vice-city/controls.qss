@@ -1,6 +1,6 @@
-QLineEdit, QComboBox { background:#1b192e; color:#f8e9f5; border:1px solid #635274; border-radius:8px; }
-QLineEdit:focus, QComboBox:focus { border-color:#72dce2; }
-QPushButton[role="ghost"] { background:#30203a; color:#ffe0f1; border:1px solid #88516f; border-radius:10px; }
-QPushButton[role="ghost"]:hover { background:#493052; border-color:#ff80c8; }
-QPushButton[role="ghost"]:pressed { background:#63335a; }
-QPushButton[role="ghost"]:disabled { color:#87778d; border-color:#47384c; }
+QFrame[role="card"] { background:#172936; border:1px solid #496974; border-radius:4px; }
+QLineEdit, QComboBox { background:#0d202b; color:#ffe9cd; border:1px solid #638e91; border-radius:3px; }
+QLineEdit:focus, QComboBox:focus { border-color:#ffac79; }
+QPushButton[role="ghost"] { background:#213b46; color:#ace9e2; border:1px solid #6c9da0; border-radius:3px; }
+QPushButton[role="ghost"]:hover { background:#72434a; color:#fff0cd; border-color:#ffac79; }
+QPushButton[role="ghost"]:disabled { color:#72878d; border-color:#394f56; }

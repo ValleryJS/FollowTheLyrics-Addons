@@ -1,1 +1,1 @@
-QLabel[themeSongLabel="true"] { color:#79e3e7; font-size:11px; font-weight:800; font-style:italic; }
+QLabel[themeSongLabel="true"] { color:#ffad98; font-family:"Consolas"; font-size:14px; font-weight:700; }

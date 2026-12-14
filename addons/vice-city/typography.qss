@@ -1,5 +1,6 @@
-QLabel[role="pagetitle"] { color:#fff0e7; font-weight:800; font-style:italic; }
-QLabel[role="pagehint"], QLabel[role="hint"] { color:#bfb0c9; }
-QLabel[role="nptitle"] { color:#fff2eb; font-weight:800; }
-QLabel[role="npartist"] { color:#78dce4; }
-QLabel[role="lyric"] { color:#ffd0eb; }
+QLabel[role="pagetitle"] { color:#ffe2ae; font-family:"Segoe UI"; font-size:34px; font-weight:800; font-style:italic; }
+QLabel[role="pagehint"], QLabel[role="hint"] { color:#adbec2; }
+QLabel[role="nptitle"] { color:#fff0d3; font-family:"Segoe UI"; font-size:38px; font-weight:800; font-style:italic; }
+QLabel[role="npartist"] { color:#89e1d8; font-family:"Consolas"; font-size:16px; }
+QLabel[role="section"] { color:#89e1d8; font-family:"Consolas"; }
+QLabel[role="cardtitle"] { color:#ffdfad; font-weight:700; }

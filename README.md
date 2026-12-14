@@ -6,7 +6,7 @@ Independent add-ons for [FollowTheLyrics](https://github.com/War3l/FollowTheLyri
 
 | Add-on | Folder | Status |
 | --- | --- | --- |
-| **Vice City Theme** | [`addons/vice-city/`](addons/vice-city/) | v1.0.0, complete source |
+| **Vice City Theme** | [`addons/vice-city/`](addons/vice-city/) | v1.1.0, complete source |
 | **Cat's Edition Theme** | [`addons/cats-edition/`](addons/cats-edition/) | v1.5.0, complete source |
 | **Multi-Monitor** | [`addons/multi-monitor/`](addons/multi-monitor/) | Final source ZIP needed |
 | **Lyric Styling** | [`addons/lyric-styling/`](addons/lyric-styling/) | Final source ZIP needed |

@@ -1,1 +1,2 @@
-QFrame#ThemeLyricsFrame { background:qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 #251830,stop:1 #16192b); border:1px solid #7d426b; border-radius:14px; }
+QFrame#ThemeLyricsFrame { background:qlineargradient(x1:0,y1:0,x2:1,y2:0,stop:0 #172c36,stop:0.55 #10212d,stop:1 #30252e); border:1px solid #bb9276; border-left:5px solid #ff847b; border-radius:2px; min-height:82px; }
+QFrame#ThemeLyricsFrame QLabel[role="lyric"] { color:#ffe0ac; font-family:"Segoe UI"; font-size:28px; font-weight:700; font-style:italic; }

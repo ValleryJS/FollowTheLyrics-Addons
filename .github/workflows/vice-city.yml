@@ -27,7 +27,7 @@ jobs:
           p = pathlib.Path('addons/vice-city')
           m = json.loads((p/'manifest.json').read_text())
           assert m['id'] == 'vice-city' and m['type'] == 'ftl' and m['api_version'] == 1
-          assert m['theme_layout'] == 'sidebar'
+          assert m['theme_layout'] == 'default'
           assert re.fullmatch(r'#[0-9a-fA-F]{6}', m['theme_accent'])
           settings = {s['key']: s for s in m['settings']}
           assert len(settings) == len(m['settings'])
@@ -40,7 +40,7 @@ jobs:
           compile((p/m['entry']).read_text(), m['entry'], 'exec')
           PY
       - name: Render thumbnail
-        run: python -c "import cairosvg; cairosvg.svg2png(url='addons/vice-city/thumbnail.svg',write_to='addons/vice-city/thumbnail.png')"
+        run: python -c "import cairosvg; cairosvg.svg2png(url='addons/vice-city/thumbnail.svg',write_to='addons/vice-city/thumbnail.png'); cairosvg.svg2png(url='addons/vice-city/icon.svg',write_to='addons/vice-city/icon.png')"
       - name: Package
         run: python tools/package_addon.py vice-city
       - name: Verify ZIP
@@ -51,7 +51,7 @@ jobs:
           with zipfile.ZipFile(p) as z:
               assert z.testzip() is None
               m = json.loads(z.read('manifest.json'))
-              assert {m['entry'], 'thumbnail.png', *m['theme_qss_parts'].values()} <= set(z.namelist())
+              assert {m['entry'], 'thumbnail.png', m['theme_icon'], *m['theme_qss_parts'].values()} <= set(z.namelist())
           PY
           sha256sum dist/*.zip > dist/SHA256SUMS.txt
       - name: Publish release
