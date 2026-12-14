@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" role="img" aria-label="Vice City theme interface illustration">
+<defs>
+<radialGradient id="back" cx=".5" cy=".4" r=".75"><stop stop-color="#402044"/><stop offset="1" stop-color="#100d20"/></radialGradient>
+<linearGradient id="main" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#30203b"/><stop offset="1" stop-color="#142b39"/></linearGradient>
+<linearGradient id="heading" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".65" stop-color="#f8efff"/><stop offset="1" stop-color="#ffac79"/></linearGradient>
+<linearGradient id="album" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#4dd3ff"/><stop offset=".5" stop-color="#86eeea"/><stop offset="1" stop-color="#bd64e4"/></linearGradient>
+<filter id="aura" x="-35%" y="-35%" width="170%" height="170%"><feGaussianBlur stdDeviation="13"/></filter>
+</defs>
+<rect width="1600" height="900" fill="url(#back)"/><circle cx="800" cy="694" r="205" fill="#ff865c" opacity=".17"/><path d="M600 690H1000M610 710H990M620 730H980M640 750H960" stroke="#100d20" stroke-width="8" opacity=".65"/>
+<path d="M0 0h215L0 210z" fill="#ff65bd" opacity=".8"/><path d="M1600 720v180h-218z" fill="#217d94" opacity=".8"/>
+<path d="M0 415Q140 275 0 172M1600 448Q1505 550 1600 610" fill="none" stroke="#ff65bd" stroke-width="3" opacity=".5"/>
+<text x="800" y="61" fill="#79e3e7" font-family="Arial,sans-serif" font-size="30" text-anchor="middle" letter-spacing="9">FOLLOWTHELYRICS</text>
+<path d="M415 51H540M1060 51H1185" stroke="#ff65bd" stroke-width="3"/>
+<rect x="694" y="78" width="212" height="46" rx="23" stroke="#ffac79" stroke-width="2.5" fill="#0b0813"/>
+<text x="800" y="109" fill="#fff" font-family="Arial,sans-serif" font-size="24" letter-spacing="7" text-anchor="middle">ADD-ON</text>
+<!-- Illustrative theme interface -->
+<rect x="202" y="147" width="1198" height="478" rx="20" fill="#fa5ca8" opacity=".52" filter="url(#aura)"/>
+<rect x="202" y="147" width="1198" height="478" rx="17" fill="#2f203b" stroke="#e77fae" stroke-width="3"/>
+<clipPath id="window"><rect x="204" y="149" width="1194" height="474" rx="15"/></clipPath>
+<g clip-path="url(#window)">
+<rect x="204" y="149" width="127" height="474" fill="#17132b"/>
+<rect x="331" y="149" width="1067" height="474" fill="url(#main)"/>
+<!-- sidebar: no fake tabs -->
+<text x="215" y="175" fill="#f3e8fa" font-size="10" font-family="Arial,sans-serif" font-weight="700">▶ FollowTheLyrics</text>
+<text x="215" y="190" fill="#ff80c8" font-size="7.5" font-family="Arial,sans-serif" font-weight="700">VICE CITY / AFTER HOURS</text>
+<rect x="209" y="216" width="115" height="29" rx="8" fill="#65325a" stroke="#d65b9f"/>
+<g fill="#d6c3e9" font-family="Arial,sans-serif" font-size="10.6">
+<text x="221" y="235" fill="#fff" font-weight="700">⌂  On Air</text>
+<text x="221" y="270">▣  Display</text>
+<text x="221" y="297">✦  Style</text>
+<text x="221" y="324">♫  Music</text>
+<text x="221" y="351">◇  Games</text>
+<text x="221" y="378">▤  Shortcuts</text>
+<text x="221" y="405">♧  Add-ons</text>
+<text x="221" y="432">⚙  Settings</text>
+</g>
+<text x="214" y="605" fill="#72dce2" font-family="Arial,sans-serif" font-size="8">VICE CITY • FM 1.0</text>
+<!-- Header: status upper right, branded title strip -->
+<rect x="331" y="149" width="1067" height="38" fill="#30233a" opacity=".7"/>
+<rect x="1257" y="156" width="111" height="23" rx="12" fill="#4a3a53"/>
+<circle cx="1270" cy="167" r="9" fill="#31a3cf" stroke="#c8d1ff"/><text x="1284" y="169" fill="#eee7f5" font-size="10" font-family="Arial,sans-serif">Set Sail</text>
+<circle cx="1382" cy="167" r="9" fill="#a65cdd"/><path d="M1377 167l4 4 6-7" fill="none" stroke="white" stroke-width="2"/>
+<rect x="347" y="196" width="1035" height="23" rx="7" fill="#251830"/>
+<text x="360" y="211" fill="#f3ebfc" font-size="10" font-weight="700" font-family="Arial,sans-serif">VICE CITY / ON AIR</text>
+<path d="M347 230H1382" stroke="#765586"/>
+<!-- Home heading from reference -->
+<text x="347" y="256" fill="#fff" font-family="Arial,sans-serif" font-size="28">Home</text>
+<text x="426" y="255" fill="#ad9bb7" font-family="Arial,sans-serif" font-size="11">What's playing, and the essentials at hand.</text>
+<!-- ON THE RADIO and LIVE LYRICS in one large container -->
+<rect x="347" y="268" width="1035" height="188" rx="14" fill="#170e27" stroke="#643a88" stroke-width="1.5"/>
+<text x="364" y="286" fill="#79e3e7" font-family="Arial,sans-serif" font-size="9" font-weight="700">ON THE RADIO</text>
+<rect x="364" y="294" width="1001" height="100" rx="10" fill="#21162b" stroke="#3b2946"/>
+<!-- tiny album art, matching screenshot placement -->
+<rect x="374" y="300" width="88" height="87" rx="11" fill="url(#album)"/>
+<path d="M379 367l22-43 17 20 24-37 18 42M388 381l18-26 13 14 29-34" stroke="#f6eeff" stroke-width="4" fill="none" opacity=".72"/>
+<text x="474" y="317" fill="#a99aae" font-family="Arial,sans-serif" font-size="9">•••  Paused</text>
+<text x="474" y="346" fill="#fff" font-family="Arial,sans-serif" font-size="25" font-weight="700">Set Sail</text>
+<text x="474" y="361" fill="#ad9cac" font-family="Arial,sans-serif" font-size="10">Yue</text>
+<rect x="474" y="372" width="869" height="3" rx="1.5" fill="#6a5570"/>
+<rect x="474" y="372" width="129" height="3" rx="1.5" fill="#ff65bd"/>
+<circle cx="603" cy="373.5" r="5" fill="#ff65bd"/>
+<text x="474" y="386" fill="#a89aac" font-family="Arial,sans-serif" font-size="8">0:18</text>
+<text x="1342" y="386" fill="#a89aac" text-anchor="end" font-family="Arial,sans-serif" font-size="8">3:11</text>
+<text x="364" y="408" fill="#79e3e7" font-family="Arial,sans-serif" font-size="9" font-weight="700">LIVE LYRICS</text>
+<rect x="364" y="417" width="1001" height="28" rx="8" fill="#21162b" stroke="#44304e"/>
+<text x="376" y="435" fill="#e4d7ed" font-family="Arial,sans-serif" font-size="13">Breaking waves to the next page</text>
+<!-- Three actual navigation cards in screenshot -->
+<rect x="347" y="465" width="336" height="48" rx="13" fill="#57405f" opacity=".85"/>
+<rect x="691" y="465" width="333" height="48" rx="13" fill="#57405f" opacity=".85"/>
+<rect x="1032" y="465" width="350" height="48" rx="13" fill="#57405f" opacity=".85"/>
+<g font-family="Arial,sans-serif">
+<circle cx="367" cy="489" r="13" fill="#796387"/><text x="362" y="494" font-size="14" fill="#fff">▣</text>
+<text x="388" y="482" fill="#c9b8cb" font-size="10">Display</text><text x="388" y="499" fill="#fff" font-size="13">Edit</text>
+<circle cx="712" cy="489" r="13" fill="#796387"/><text x="708" y="494" font-size="14" fill="#fff">✦</text>
+<text x="734" y="482" fill="#c9b8cb" font-size="10">Style</text><text x="734" y="499" fill="#fff" font-size="13">Album · Kinetic</text>
+<circle cx="1054" cy="489" r="13" fill="#796387"/><text x="1049" y="494" font-size="13" fill="#fff">◇</text>
+<text x="1076" y="482" fill="#c9b8cb" font-size="10">Detected game</text><text x="1076" y="499" fill="#fff" font-size="13">Unknown game (fullscreen)</text>
+</g>
+<!-- Actual display mode / try without music area -->
+<rect x="347" y="522" width="1035" height="86" rx="12" fill="#100a1b"/>
+<text x="364" y="543" font-family="Arial,sans-serif" font-size="12" fill="#e9ddf1">Display mode</text>
+<rect x="1233" y="532" width="135" height="20" rx="10" fill="#292034"/>
+<rect x="1286" y="533" width="32" height="18" rx="9" fill="#ad6ce3"/>
+<g font-family="Arial,sans-serif" font-size="10" fill="#d6c8df"><text x="1243" y="546">Classic</text><text x="1294" y="546" fill="#251830">Edit</text><text x="1324" y="546">Typewriter</text></g>
+<path d="M360 558H1369" stroke="#30223c"/>
+<text x="364" y="580" font-family="Arial,sans-serif" font-size="12" fill="#eee3f6">Try without music</text>
+<text x="364" y="593" font-family="Arial,sans-serif" font-size="9" fill="#aa98b5">Demo lyrics, to tune the style.</text>
+<circle cx="1357" cy="578" r="9" fill="#4b4650"/><text x="1354" y="581" font-family="Arial,sans-serif" font-size="10" fill="#e9e3ed">×</text>
+</g>
+<text x="800" y="746" font-family="Arial,sans-serif" text-anchor="middle" fill="url(#heading)" font-size="109" font-style="italic" font-weight="900" letter-spacing="-2">VICE CITY</text>
+<path d="M308 799H433M1167 799H1292" stroke="#72dce2" stroke-width="3"/>
+<text x="800" y="813" font-family="Arial,sans-serif" font-size="32" text-anchor="middle" fill="#ffd0eb" letter-spacing="12">AFTER HOURS THEME</text>
+<rect x="659" y="842" width="282" height="43" rx="22" fill="#11091f" stroke="#ff65bd" stroke-width="2"/>
+<text x="800" y="869" font-family="Arial,sans-serif" font-size="22" text-anchor="middle" fill="#ffac79" letter-spacing="5">BY VALLERYJS</text>
+</svg>
