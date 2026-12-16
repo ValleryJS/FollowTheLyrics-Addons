@@ -4,11 +4,13 @@ on:
     branches: [main]
     paths:
       - addons/music-history/**
+      - assets/music-history/**
       - tests/test_music_history.py
       - .github/workflows/music-history.yml
   pull_request:
     paths:
       - addons/music-history/**
+      - assets/music-history/**
       - tests/test_music_history.py
       - .github/workflows/music-history.yml
   workflow_dispatch:
@@ -44,13 +46,18 @@ jobs:
           python-version: '3.12'
       - name: Render thumbnail
         run: |
-          python -m pip install cairosvg Pillow
+          python -m pip install "Pillow>=11.3"
           python - <<'PY'
-          import cairosvg
+          import hashlib
+          from pathlib import Path
           from PIL import Image
-          p = 'addons/music-history/thumbnail'
-          cairosvg.svg2png(url=p+'.svg', write_to=p+'.png')
-          with Image.open(p+'.png') as im:
+          source = Path('assets/music-history/thumbnail.avif')
+          assert hashlib.sha256(source.read_bytes()).hexdigest() == '32ae88117ee2c7be00a723b72ec763eae9c4979bdc01314fbbf9a268104b7ff9'
+          p = Path('addons/music-history/thumbnail.png')
+          with Image.open(source) as im:
+              assert im.size == (1280, 640)
+              im.convert('RGB').save(p, format='PNG', optimize=True)
+          with Image.open(p) as im:
               assert im.size == (1280, 640) and im.format == 'PNG'
               im.verify()
           PY
@@ -87,4 +94,4 @@ jobs:
             echo "Release already exists; published assets are unchanged."
             exit 0
           fi
-          gh release create "$TAG" dist/*.zip dist/SHA256SUMS.txt addons/music-history/thumbnail.png --target "$(git rev-parse HEAD)" --title "Music History $VERSION" --notes "Private listening history with a dedicated History tab, search, date filters, top songs and artists, listening statistics and configurable retention. Opt-in recording, local JSON storage, no SQLite or network dependencies. Install through FollowTheLyrics Add-ons."
+          gh release create "$TAG" dist/*.zip dist/SHA256SUMS.txt addons/music-history/thumbnail.png --target "$(git rev-parse HEAD)" --title "Music History $VERSION" --notes "Corrected and centered thumbnail in v1.1.1. Private listening history with a dedicated History tab, search, date filters, top songs and artists, listening statistics and configurable retention. Opt-in recording, local JSON storage, no SQLite or network dependencies. Install through FollowTheLyrics Add-ons."

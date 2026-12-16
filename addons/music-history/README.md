@@ -13,7 +13,7 @@ A dedicated **History** tab for FollowTheLyrics. Tracks are stored in a local JS
 
 ## Install
 
-Download `music-history-1.1.0.zip` from the [Music History release](https://github.com/ValleryJS/FollowTheLyrics-Addons/releases/tag/music-history-v1.1.0), or build a ZIP with `python tools/package_addon.py music-history` or zip `manifest.json` and `addon.py` at the archive root. Install it through **Add-ons → Install a ZIP** and enable it.
+Download `music-history-1.1.1.zip` from the [Music History release](https://github.com/ValleryJS/FollowTheLyrics-Addons/releases/tag/music-history-v1.1.1), or build a ZIP with `python tools/package_addon.py music-history` or zip `manifest.json` and `addon.py` at the archive root. Install it through **Add-ons → Install a ZIP** and enable it.
 
 Open **History** and switch on **Record listening history**. Tracking is **off by default**. The first entry is recorded when the core next emits a playing track event; the add-on does not backfill music played before installation.
 
