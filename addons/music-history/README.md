@@ -4,7 +4,7 @@ A dedicated **History** tab for FollowTheLyrics. Tracks are stored in a local JS
 
 ## Features
 
-- Searchable listening history with Today, 7 days, 30 days, and All time filters
+- Searchable listening history with Today (local calendar day), 7 days, 30 days, and All time filters
 - Overview of listening time, unique artists, recorded sessions, and qualified plays
 - Most-played songs and artists, calculated from sessions with at least 15 seconds of playback
 - Tracking opt-in, configurable history retention, and Clear history with confirmation
@@ -13,7 +13,7 @@ A dedicated **History** tab for FollowTheLyrics. Tracks are stored in a local JS
 
 ## Install
 
-Build a ZIP with `python tools/package_addon.py music-history` or zip `manifest.json` and `addon.py` at the archive root. Install it through **Add-ons → Install a ZIP** and enable it.
+Download `music-history-1.1.0.zip` from the [Music History release](https://github.com/ValleryJS/FollowTheLyrics-Addons/releases/tag/music-history-v1.1.0), or build a ZIP with `python tools/package_addon.py music-history` or zip `manifest.json` and `addon.py` at the archive root. Install it through **Add-ons → Install a ZIP** and enable it.
 
 Open **History** and switch on **Record listening history**. Tracking is **off by default**. The first entry is recorded when the core next emits a playing track event; the add-on does not backfill music played before installation.
 

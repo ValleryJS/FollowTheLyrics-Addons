@@ -26,6 +26,18 @@ def utc_now():
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
+def period_start(days, now=None):
+    """Today begins at local midnight; other periods are rolling windows."""
+    now = (now or datetime.now().astimezone()).astimezone()
+    if days == 1:
+        # Use local timezone rules for midnight, including DST changes.
+        midnight = datetime.combine(now.date(), datetime.min.time()).astimezone()
+        start = midnight.astimezone(timezone.utc)
+    else:
+        start = now.astimezone(timezone.utc) - timedelta(days=days)
+    return start.isoformat(timespec="seconds")
+
+
 def duration_text(value):
     seconds = max(0, int(value or 0))
     hours, seconds = divmod(seconds, 3600)
@@ -516,9 +528,7 @@ class HistoryPage(QWidget):
             days = self.period.currentData() or 0
             minimum = ""
             if days:
-                minimum = (
-                    datetime.now(timezone.utc) - timedelta(days=days)
-                ).isoformat(timespec="seconds")
+                minimum = period_start(days)
             rows = store.recent(self.search.text(), minimum)
             def display_time(timestamp):
                 try:
@@ -530,7 +540,7 @@ class HistoryPage(QWidget):
 
             fill_table(self.table, [
                 (display_time(row["started_at"]), row["title"],
-                 row["artist"] or "Unknown artist", row["source"] or "Unknown",
+                 row["artist"] or "Unknown artist", row.get("source") or "Unknown",
                  duration_text(row["listened_seconds"]))
                 for row in rows
             ])

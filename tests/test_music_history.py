@@ -180,3 +180,12 @@ def test_native_history_tab_can_render(tmp_path):
     addon.store.close()
     addon.store = None
     assert app is not None
+
+
+def test_today_starts_at_local_midnight():
+    from datetime import datetime, timezone, timedelta
+    addon = module()
+    now = datetime.now().astimezone()
+    midnight = datetime.combine(now.date(), datetime.min.time()).astimezone()
+    assert addon.period_start(1, now) == midnight.astimezone(timezone.utc).isoformat(timespec="seconds")
+    assert addon.period_start(7, now) == (now.astimezone(timezone.utc) - timedelta(days=7)).isoformat(timespec="seconds")

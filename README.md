@@ -6,6 +6,7 @@ Independent add-ons for [FollowTheLyrics](https://github.com/War3l/FollowTheLyri
 
 | Add-on | Folder | Status |
 | --- | --- | --- |
+| **Music History** | [`addons/music-history/`](addons/music-history/) | v1.1.0, complete source; private local listening history |
 | **FTL RGB Sync** | [`addons/ftl-rgb-sync/`](addons/ftl-rgb-sync/) | v0.3.0, complete source; GALLEON Direct hardware-tested, experimental |
 | **Discord Rich Presence Extended (RPC+)** | [`addons/discord-track-status/`](addons/discord-track-status/) | v0.3.0, complete source; requires Discord Rich Presence 1.1.5 |
 | **Vice City Theme** | [`addons/vice-city/`](addons/vice-city/) | v1.1.0, complete source |
