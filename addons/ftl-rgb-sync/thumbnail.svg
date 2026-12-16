@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640">
+  <defs>
+    <linearGradient id="rgb"><stop stop-color="#ff678c"/><stop offset=".35" stop-color="#a56bff"/><stop offset=".67" stop-color="#4c9eff"/><stop offset="1" stop-color="#52e0bd"/></linearGradient>
+    <linearGradient id="surface" x2="0" y2="1"><stop stop-color="#252533"/><stop offset="1" stop-color="#181821"/></linearGradient>
+    <pattern id="keys" width="26" height="26" patternUnits="userSpaceOnUse"><rect x="2" y="2" width="20" height="20" rx="4" fill="#fff"/></pattern>
+    <mask id="keymask"><rect x="0" y="0" width="312" height="104" fill="url(#keys)"/></mask>
+  </defs>
+  <rect width="1280" height="640" fill="#101017"/>
+  <path d="M0 0H224L0 140Z" fill="#7847ca"/><path d="M1280 640H1056L1280 500Z" fill="#7847ca"/>
+  <path d="M0 220Q92 320 0 420M1280 220Q1188 320 1280 420" fill="none" stroke="#292537" stroke-width="2"/>
+  <g font-family="DejaVu Sans, sans-serif" text-anchor="middle">
+    <path d="M248 72H416M864 72H1032" stroke="#4d465b" stroke-width="2"/>
+    <text x="640" y="79" font-size="24" letter-spacing="7" font-weight="bold" fill="#dedbe7">FOLLOWTHELYRICS</text>
+    <rect x="582" y="96" width="116" height="30" rx="15" fill="#211d2e" stroke="#57436f"/>
+    <text x="640" y="116" font-size="13" font-weight="bold" letter-spacing="2" fill="#c9a9fc">ADD-ON</text>
+  </g>
+  <g transform="translate(420 166)">
+    <rect x="0" y="16" width="328" height="132" rx="14" fill="url(#surface)" stroke="#555568" stroke-width="2"/>
+    <rect x="8" y="24" width="312" height="104" fill="url(#rgb)" mask="url(#keymask)" transform="translate(0 0)"/>
+    <rect x="11" y="133" width="306" height="4" rx="2" fill="url(#rgb)"/>
+    <rect x="344" y="0" width="100" height="164" rx="12" fill="#1c1c25" stroke="url(#rgb)" stroke-width="3"/>
+    <path d="M394 24C377 24 365 37 365 58V108C365 128 377 141 394 141C411 141 423 128 423 108V58C423 37 411 24 394 24Z" fill="#292936" stroke="#686578" stroke-width="2"/>
+    <path d="M394 25V67M365 67H423" stroke="#4d4b5c" stroke-width="2"/>
+    <rect x="390" y="39" width="8" height="19" rx="4" fill="#a56bff"/>
+    <path d="M378 114Q394 128 410 114" stroke="#52e0bd" fill="none" stroke-width="3" stroke-linecap="round"/>
+  </g>
+  <g font-family="DejaVu Sans, sans-serif" text-anchor="middle">
+    <text x="620" y="427" text-anchor="end" font-weight="bold" font-size="91" letter-spacing="-3" fill="#f7f5fa">RGB</text>
+    <text x="642" y="427" text-anchor="start" font-weight="bold" font-size="91" letter-spacing="-3" fill="url(#rgb)">SYNC</text>
+    <path d="M286 465H390M890 465H994" stroke="#4d465b" stroke-width="2"/>
+    <text x="640" y="472" font-size="19" letter-spacing="4" fill="#b9b4c7">LIGHTING IN SYNC WITH MUSIC</text>
+    <rect x="534" y="545" width="212" height="42" rx="21" fill="#1d1b27" stroke="#514067"/>
+    <text x="640" y="572" font-size="15" letter-spacing="2" font-weight="bold" fill="#d4bafb">BY VALLERYJS</text>
+  </g>
+</svg>

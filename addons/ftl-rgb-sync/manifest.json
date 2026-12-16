@@ -1,0 +1,142 @@
+{
+  "id": "ftl-rgb-sync",
+  "name": "FTL RGB Sync",
+  "version": "0.3.0",
+  "type": "ftl",
+  "api_version": 1,
+  "entry": "addon.py",
+  "author": "ValleryJS",
+  "description": "Synchronize Razer, Corsair, OpenRGB and GALLEON 100 SD lighting with FTL. GALLEON Direct is experimental and needs no companion application.",
+  "tab": {
+    "title": "RGB Sync",
+    "hint": "Control your peripheral lighting and synchronized effects."
+  },
+  "settings": [
+    {
+      "key": "active",
+      "label": "Enable hardware lighting",
+      "type": "boolean",
+      "default": false,
+      "hidden": true
+    },
+    {
+      "key": "razer",
+      "label": "Razer Chroma",
+      "type": "boolean",
+      "default": true,
+      "hidden": true
+    },
+    {
+      "key": "corsair",
+      "label": "Corsair iCUE (EXPERIMENTAL)",
+      "type": "boolean",
+      "default": false,
+      "hidden": true
+    },
+    {
+      "key": "openrgb",
+      "label": "OpenRGB (EXPERIMENTAL)",
+      "type": "boolean",
+      "default": false,
+      "hidden": true
+    },
+    {
+      "key": "galleon",
+      "label": "Corsair GALLEON Direct (EXPERIMENTAL)",
+      "type": "boolean",
+      "default": false,
+      "hidden": true
+    },
+    {
+      "key": "keyboard",
+      "label": "Keyboards",
+      "type": "boolean",
+      "default": true,
+      "hidden": true
+    },
+    {
+      "key": "mouse",
+      "label": "Mice",
+      "type": "boolean",
+      "default": true,
+      "hidden": true
+    },
+    {
+      "key": "mousepad",
+      "label": "Mousepads",
+      "type": "boolean",
+      "default": true,
+      "hidden": true
+    },
+    {
+      "key": "restore",
+      "label": "Restore OpenRGB LED colours on release",
+      "type": "boolean",
+      "default": true,
+      "hidden": true
+    },
+    {
+      "key": "effect",
+      "label": "Lighting effect",
+      "type": "text",
+      "default": "beat",
+      "hidden": true
+    },
+    {
+      "key": "palette",
+      "label": "Palette",
+      "type": "text",
+      "default": "album",
+      "hidden": true
+    },
+    {
+      "key": "color",
+      "label": "Primary colour",
+      "type": "text",
+      "default": "#A56BFF",
+      "hidden": true
+    },
+    {
+      "key": "secondary",
+      "label": "Secondary colour",
+      "type": "text",
+      "default": "#368BE9",
+      "hidden": true
+    },
+    {
+      "key": "brightness",
+      "label": "Brightness (%)",
+      "type": "text",
+      "default": "45",
+      "hidden": true
+    },
+    {
+      "key": "fps",
+      "label": "Updates per second",
+      "type": "text",
+      "default": "15",
+      "hidden": true
+    },
+    {
+      "key": "speed",
+      "label": "Animation speed",
+      "type": "text",
+      "default": "1.0",
+      "hidden": true
+    },
+    {
+      "key": "corsair_dll",
+      "label": "Official iCUE SDK 4 DLL path",
+      "type": "text",
+      "default": "",
+      "hidden": true
+    },
+    {
+      "key": "openrgb_port",
+      "label": "OpenRGB SDK port",
+      "type": "text",
+      "default": "6742",
+      "hidden": true
+    }
+  ]
+}
