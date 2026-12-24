@@ -58,4 +58,4 @@ jobs:
       - name: Build installable ZIP
         run: python tools/package_addon.py obs-integration
       - name: Verify installable ZIP
-        run: python -m zipfile -t dist/obs-integration-1.1.0.zip
+        run: python -m zipfile -t dist/obs-integration-1.2.0.zip

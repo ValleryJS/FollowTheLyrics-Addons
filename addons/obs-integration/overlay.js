@@ -63,32 +63,48 @@ function draw(frame) {
   lyrics.hidden = false;
 }
 
+// A request waits for the next new sequence, with no fixed post-frame sleep.
+// The browser keeps a full-sized transparent canvas and applies the crop offset.
+let sequence = "";
 async function poll() {
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 650);
+  const timeout = setTimeout(() => controller.abort(), 1200);
+  let retry = 0;
   try {
-    const response = await fetch("frame", {cache: "no-store", signal: controller.signal});
+    const response = await fetch("frame" + (sequence ? "?after=" + sequence : ""),
+      {cache: "no-store", signal: controller.signal});
     if (!response.ok) throw new Error("Source unavailable");
-    if (response.headers.get("content-type").startsWith("image/png")) {
-      const bitmap = await createImageBitmap(await response.blob());
-      if (!lyrics.hidden) clear();
-      if (canvas.width !== bitmap.width || canvas.height !== bitmap.height) {
-        canvas.width = bitmap.width;
-        canvas.height = bitmap.height;
+    if (response.status !== 204) {
+      if ((response.headers.get("content-type") || "").startsWith("image/png")) {
+        const bitmap = await createImageBitmap(await response.blob());
+        const dimensions = response.headers.get("X-FTL-Canvas");
+        const offset = response.headers.get("X-FTL-Offset");
+        const [width, height] = dimensions ? dimensions.split(",").map(Number) : [bitmap.width, bitmap.height];
+        const [x, y] = offset ? offset.split(",").map(Number) : [0, 0];
+        if (!lyrics.hidden) clear();
+        if (canvas.width !== width || canvas.height !== height) {
+          canvas.width = width;
+          canvas.height = height;
+        }
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(bitmap, x, y);
+        bitmap.close();
+        canvas.hidden = false;
+      } else {
+        draw(await response.json());
       }
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      ctx.drawImage(bitmap, 0, 0);
-      bitmap.close();
-      canvas.hidden = false;
-    } else {
-      draw(await response.json());
+      sequence = response.headers.get("X-FTL-Sequence") || "";
+      if (!sequence) retry = 30; // Old source compatibility.
     }
     lastSuccess = performance.now();
   } catch (_) {
+    sequence = "";
+    retry = 100;
     if (performance.now() - lastSuccess > 850) clear();
   } finally {
     clearTimeout(timeout);
-    setTimeout(poll, 30);
+    if (retry) setTimeout(poll, retry);
+    else poll();
   }
 }
 setInterval(() => {

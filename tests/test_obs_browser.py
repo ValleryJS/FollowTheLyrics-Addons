@@ -78,16 +78,18 @@ class BrowserTest(unittest.TestCase):
                        + chunk(b"IHDR", struct.pack(">IIBBBBB", 2, 1, 8, 6, 0, 0, 0))
                        + chunk(b"IDAT", zlib.compress(b"\0\xff\0\0\xff\0\0\0\0"))
                        + chunk(b"IEND", b""))
-                server.native = (time.monotonic(), png)
-                server.native_enabled = True
+                server.set_native(True)
+                server.publish_native(png, (4,3,1,1), time.monotonic())
                 page.wait_for_selector("#native:not([hidden])")
                 self.assertTrue(page.locator("#lyrics").is_hidden())
-                self.assertEqual(page.evaluate("Array.from(document.querySelector('#native').getContext('2d').getImageData(0,0,2,1).data)"),
+                self.assertEqual(page.evaluate("Array.from(document.querySelector('#native').getContext('2d').getImageData(1,1,2,1).data)"),
                                  [255, 0, 0, 255, 0, 0, 0, 0])
-                server.native = None
+                self.assertEqual(page.evaluate("document.querySelector('#native').width"), 4)
+                self.assertEqual(page.evaluate("document.querySelector('#native').height"), 3)
+                server.clear_native()
                 page.wait_for_selector("#native", state="hidden")
-                server.native_enabled = False
                 frame[0] = obs.blank(settings)
+                server.set_native(False)
                 page.wait_for_selector("#lyrics", state="hidden")
                 frame[0] = dict(obs.blank(settings), text="Reconnected")
                 page.wait_for_selector("#lyrics:not([hidden])")

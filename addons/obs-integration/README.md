@@ -1,7 +1,7 @@
 # OBS Integration for FollowTheLyrics
 ![OBS Integration thumbnail](thumbnail.png)
 
-**Version 1.1.0 • FollowTheLyrics 2.2.0 • API v1**
+**Version 1.2.0 • FollowTheLyrics 2.2.0 • API v1**
 
 Display synchronized lyrics in OBS Studio without having to display or capture
 FollowTheLyrics' desktop overlay. The add-on runs entirely on the same computer.
@@ -9,43 +9,39 @@ FollowTheLyrics' desktop overlay. The add-on runs entirely on the same computer.
 ## Setup
 
 1. Install the ZIP from FollowTheLyrics' Add-ons page and enable it.
-2. Open the **OBS** tab, then click **Copy URL**.
+2. Open the **OBS** tab, choose your independent display mode and output, then click **Copy URL**.
 3. In OBS, add a **Browser** source. Leave **Local file** unchecked and paste the URL.
-4. Set width and height to match your scene canvas, for example 1920 × 1080.
+4. Match the width, height and custom FPS in OBS to the selected output (1920 × 1080 at 60 FPS by default).
 5. Keep the Browser source above your gameplay source.
 6. Click **Hide desktop lyrics** on the OBS tab (or use FTL's existing tray menu).
    This uses FTL's native visibility control, not a second overlay.
 
 Keep FTL running and play a track. The source is intentionally transparent and
-blank until lyrics are available. If you change the add-on's port, update the URL
+blank until lyrics or an enabled native track card are available. If you change the add-on's port, update the URL
 in OBS. You can paste the same URL into multiple OBS scenes. The token is private:
 do not post it in screenshots or stream setup guides.
 
 ## Settings
 
-By default OBS follows FTL's **Display** and native style settings in real time.
-Classic, Typewriter and Edit use the actual FTL Qt renderer, including position,
-font, scale, colour, animation, timing, translations and title card preferences.
-The renderer is off-screen and does not inherit desktop visibility or game
-suppression. In Edit mode, independently randomized placements can differ from
-the desktop. The source preserves the selected FTL screen's aspect ratio and
-fits it within the OBS canvas; use matching aspect ratios for best results.
+The **OBS** tab now saves a separate display profile. On first launch the
+current desktop appearance is copied once; future desktop setting changes do
+not affect OBS. Use **Copy current FTL appearance** if you want to copy it again.
 
-Open **General → OBS Integration** for the additional sync offset and port.
-Turn off **Follow FTL Display and Style** to restore the custom browser
-appearance. The settings prefixed Custom then control:
+- Classic, Typewriter, Edit, or Legacy browser mode.
+- Column placement, word animation, colour, font and text scale.
+- Independent 3D side perspective and stacked words (Edit only). The original
+  native 3D effect tilts left/right placements, not centred lines; toggling it
+  does not move the current line.
+- Beat pulse, word particles, translations, track card and title flash.
+- Dedicated output canvas: 720p, 1080p, 1440p or vertical 1080 × 1920.
+- 60 FPS target by default; 30 FPS for lower CPU load.
+- Additional OBS sync offset (+ earlier), on top of FTL's playback offset.
 
-- Font family, size, base and sung-text colours, optional FTL album colour.
-- Real word-level highlighting for lyrics that have character timing. Otherwise,
-  show the entire current line without fabricated word timing.
-- Optional upcoming line and text shadow.
-- Top, center or bottom placement, left/center/right alignment, padding.
-- Hide lyrics while paused or during long instrumental gaps.
-
-
-The local port defaults to 17854. Another process using this port requires a
-different port; use the OBS tab’s Retry button if necessary. Positive OBS offsets
-show lyrics earlier. Native mode follows FTL’s pause/gap behaviour.
+The profile is persisted in the add-on data directory and survives restart.
+For the old HTML look, select **Legacy browser**; the legacy appearance controls
+in **General → OBS Integration** then apply. The local port is also configured
+there (default 17854). If another process occupies it, change the port and copy
+the updated URL.
 
 No OBS WebSocket plugin, remote hosting, internet service, or external Python
 dependencies are required. The server binds to 127.0.0.1 only and provides only
@@ -64,11 +60,16 @@ unsupported host it falls back to the public track/lyric events: line timing
 only, no guaranteed small-seek corrections, and playback may need to change
 tracks after enabling the add-on.
 
-Native mode renders with FTL’s bundled Qt renderer, not desktop capture.
-Rendering is active only while a browser source is polling, up to 25 fps; frames
-are capped at 2560 × 1440 to limit CPU and memory use. Unsupported native
-renderers fall back to the custom browser appearance. Third-party effects are
-not guaranteed across all add-on combinations. The source receives no audio.
+Native mode paints the FTL draw routines directly onto an independent
+transparent raster, rather than a hidden desktop widget. The output is not
+affected by desktop DPI, monitor exclusions, other add-ons' HUD/style hooks or
+game suppression. Edit placements remain randomized. Native PNG frames are
+cropped to their actual alpha bounds, transmitted only when fresh, with their
+original canvas placement. The encoder has a bounded queue and the browser
+waits for new frames instead of sleeping between requests. 60 FPS is a target,
+not a guarantee; actual throughput depends on effects, output size and hardware.
+Native rendering runs only while a browser source is connected. Unsupported
+native renderers fall back to the legacy appearance. The source receives no audio.
 The original FTL timing offset applies in addition to the OBS offset when the
 core clock is available. The OBS tab's desktop-visibility button uses the
 standard FTL controller where available; the tray menu is always an alternative.
