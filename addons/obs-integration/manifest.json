@@ -1,7 +1,7 @@
 {
   "id": "obs-integration",
   "name": "OBS Integration",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "type": "ftl",
   "api_version": 1,
   "entry": "addon.py",

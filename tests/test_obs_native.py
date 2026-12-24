@@ -5,6 +5,7 @@ import unittest
 from pathlib import Path
 from types import SimpleNamespace
 import random
+import struct
 import time
 import json
 from urllib.request import urlopen
@@ -102,15 +103,30 @@ class NativeTest(unittest.TestCase):
             while renderer.result is None and time.monotonic()<deadline:
                 time.sleep(.01)
             self.assertIsNotNone(renderer.result, renderer.error)
-            with urlopen(server.url+"frame", timeout=2) as response:
-                self.assertEqual(response.headers["Content-Type"], "image/png")
-                self.assertEqual(response.headers["X-FTL-Canvas"], "1280,720")
-                x,y = map(int, response.headers["X-FTL-Offset"].split(","))
-                cropped = QImage.fromData(response.read(), "PNG")
+            with urlopen(server.url+"frame-v2", timeout=2) as response:
+                self.assertEqual(response.headers["Content-Type"], "application/octet-stream")
+                body = response.read()
+                magic, seq, width, height, x, y = struct.unpack(">4sIIIII", body[:24])
+                self.assertEqual((magic,width,height),(b"FTL2",1280,720))
+                cropped = QImage.fromData(body[24:], "PNG")
                 self.assertFalse(cropped.isNull())
                 self.assertLess(cropped.width()*cropped.height(), 1280*720)
                 self.assertLessEqual(x+cropped.width(),1280)
                 self.assertLessEqual(y+cropped.height(),720)
+            # A still-open v1.1/v1.2 source must receive the full canvas even
+            # when it ignores or cannot see custom HTTP geometry headers.
+            with urlopen(server.url+"frame", timeout=2) as response:
+                self.assertEqual(response.headers["Content-Type"], "image/png")
+                full = QImage.fromData(response.read(), "PNG")
+                self.assertEqual((full.width(), full.height()), (1280,720))
+                self.assertEqual(response.headers["X-FTL-Offset"], "0,0")
+                self.assertEqual(full.pixelColor(0,0).alpha(), 0)
+                # Compare alpha at every sampled point in the crop, including
+                # transparent pixels, to ensure position and scale are unchanged.
+                for dy in range(0,cropped.height(),7):
+                    for dx in range(0,cropped.width(),7):
+                        self.assertEqual(full.pixelColor(x+dx,y+dy).alpha(),
+                                         cropped.pixelColor(dx,dy).alpha())
             # Mode and placement change without touching FTL's own configuration.
             display.update(mode="classic", position="left", scale=1.4, offset_ms=250)
             renderer.sync(display)

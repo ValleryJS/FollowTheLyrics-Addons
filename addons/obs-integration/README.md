@@ -1,7 +1,7 @@
 # OBS Integration for FollowTheLyrics
 ![OBS Integration thumbnail](thumbnail.png)
 
-**Version 1.2.0 • FollowTheLyrics 2.2.0 • API v1**
+**Version 1.2.1 • FollowTheLyrics 2.2.0 • API v1**
 
 Display synchronized lyrics in OBS Studio without having to display or capture
 FollowTheLyrics' desktop overlay. The add-on runs entirely on the same computer.
@@ -64,8 +64,10 @@ Native mode paints the FTL draw routines directly onto an independent
 transparent raster, rather than a hidden desktop widget. The output is not
 affected by desktop DPI, monitor exclusions, other add-ons' HUD/style hooks or
 game suppression. Edit placements remain randomized. Native PNG frames are
-cropped to their actual alpha bounds, transmitted only when fresh, with their
-original canvas placement. The encoder has a bounded queue and the browser
+cropped to their actual alpha bounds, transmitted only when fresh, inside a versioned frame envelope carrying their
+original canvas dimensions and absolute position. Older or cached browser clients
+receive full-size transparent PNGs so crops cannot be enlarged or centred.
+Refresh the OBS source after updating to use the optimized transport. The encoder has a bounded queue and the browser
 waits for new frames instead of sleeping between requests. 60 FPS is a target,
 not a guarantee; actual throughput depends on effects, output size and hardware.
 Native rendering runs only while a browser source is connected. Unsupported

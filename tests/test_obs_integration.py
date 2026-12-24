@@ -71,7 +71,7 @@ class FrameTests(unittest.TestCase):
     def test_release_metadata(self):
         manifest = json.loads((ROOT / "manifest.json").read_text(encoding="utf-8"))
         self.assertEqual(manifest["id"], "obs-integration")
-        self.assertEqual(manifest["version"], "1.2.0")
+        self.assertEqual(manifest["version"], "1.2.1")
         self.assertEqual(manifest["api_version"], 1)
         self.assertTrue((ROOT / manifest["entry"]).is_file())
         self.assertLessEqual(len(manifest["listing"]["tags"]), 8)
@@ -137,12 +137,12 @@ class HTTPTests(unittest.TestCase):
 
     def test_latest_frame_and_concurrent_long_poll(self):
         self.server.set_native(True)
-        with urlopen(self.server.url+"frame", timeout=2) as res:
-            seq = res.headers["X-FTL-Sequence"]
+        with urlopen(self.server.url+"frame-v2", timeout=2) as res:
+            seq = json.load(res)["sequence"]
         responses = []
         def wait_frame():
-            with urlopen(self.server.url+"frame?after="+seq, timeout=2) as res:
-                responses.append((res.status, res.read(), res.headers.get("X-FTL-Offset")))
+            with urlopen(self.server.url+"frame-v2?after="+seq, timeout=2) as res:
+                responses.append((res.status, res.read(), res.headers.get("Content-Type")))
         threads = [threading.Thread(target=wait_frame) for _ in range(2)]
         for t in threads:
             t.start()
@@ -150,15 +150,19 @@ class HTTPTests(unittest.TestCase):
         self.server.publish_native(b"test-png", (1920,1080,25,40), self.server.clock())
         for t in threads:
             t.join(2)
-        self.assertEqual(responses, [(200, b"test-png", "25,40")]*2)
-        with urlopen(self.server.url+"frame", timeout=2) as res:
-            seq2 = res.headers["X-FTL-Sequence"]
-            self.assertNotEqual(seq, seq2)
-            self.assertEqual(res.headers["X-FTL-Canvas"], "1920,1080")
-        with urlopen(self.server.url+"frame?after="+seq2, timeout=2) as res:
+        self.assertEqual(len(responses), 2)
+        for status, body, kind in responses:
+            self.assertEqual(status, 200)
+            self.assertEqual(kind, "application/octet-stream")
+            magic, seq2, width, height, x, y = struct.unpack(">4sIIIII", body[:24])
+            self.assertEqual((magic, width, height, x, y, body[24:]),
+                             (b"FTL2",1920,1080,25,40,b"test-png"))
+            self.assertNotEqual(seq, str(seq2))
+        seq2 = str(seq2)
+        with urlopen(self.server.url+"frame-v2?after="+seq2, timeout=2) as res:
             self.assertEqual(res.status, 204)
         self.server.clear_native()
-        with urlopen(self.server.url+"frame?after="+seq2, timeout=2) as res:
+        with urlopen(self.server.url+"frame-v2?after="+seq2, timeout=2) as res:
             self.assertEqual(json.load(res)["text"], "")
 
     def test_bad_host(self):

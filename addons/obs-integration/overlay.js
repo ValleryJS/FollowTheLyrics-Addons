@@ -63,38 +63,60 @@ function draw(frame) {
   lyrics.hidden = false;
 }
 
-// A request waits for the next new sequence, with no fixed post-frame sleep.
-// The browser keeps a full-sized transparent canvas and applies the crop offset.
+// The versioned endpoint returns an explicit canvas envelope plus cropped PNG.
+// Do not ever use bitmap dimensions as canvas dimensions: a crop describes only
+// the visible pixels and must not be centred or scaled to fill the source.
 let sequence = "";
+async function drawNative(response) {
+  const data = await response.arrayBuffer();
+  if (data.byteLength <= 24) throw new Error("Missing frame envelope");
+  const header = new DataView(data, 0, 24);
+  if (header.getUint32(0) !== 0x46544c32) throw new Error("Invalid frame envelope");
+  const seq = header.getUint32(4);
+  const width = header.getUint32(8), height = header.getUint32(12);
+  const x = header.getUint32(16), y = header.getUint32(20);
+  if (!width || !height || width > 2560 || height > 1920 || x >= width || y >= height)
+    throw new Error("Invalid canvas geometry");
+  const bitmap = await createImageBitmap(new Blob([data.slice(24)], {type: "image/png"}));
+  try {
+    if (x + bitmap.width > width || y + bitmap.height > height)
+      throw new Error("Crop exceeds canvas");
+    if (!lyrics.hidden) clear();
+    if (canvas.width !== width || canvas.height !== height) {
+      canvas.width = width;
+      canvas.height = height;
+    }
+    ctx.clearRect(0, 0, width, height);
+    ctx.drawImage(bitmap, x, y);
+    canvas.hidden = false;
+    return String(seq);
+  } finally {
+    bitmap.close();
+  }
+}
+
 async function poll() {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 1200);
   let retry = 0;
   try {
-    const response = await fetch("frame" + (sequence ? "?after=" + sequence : ""),
+    const response = await fetch("frame-v2" + (sequence ? "?after=" + sequence : ""),
       {cache: "no-store", signal: controller.signal});
     if (!response.ok) throw new Error("Source unavailable");
     if (response.status !== 204) {
-      if ((response.headers.get("content-type") || "").startsWith("image/png")) {
-        const bitmap = await createImageBitmap(await response.blob());
-        const dimensions = response.headers.get("X-FTL-Canvas");
-        const offset = response.headers.get("X-FTL-Offset");
-        const [width, height] = dimensions ? dimensions.split(",").map(Number) : [bitmap.width, bitmap.height];
-        const [x, y] = offset ? offset.split(",").map(Number) : [0, 0];
-        if (!lyrics.hidden) clear();
-        if (canvas.width !== width || canvas.height !== height) {
-          canvas.width = width;
-          canvas.height = height;
-        }
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        ctx.drawImage(bitmap, x, y);
-        bitmap.close();
-        canvas.hidden = false;
+      const type = response.headers.get("content-type") || "";
+      if (type.startsWith("application/octet-stream")) {
+        sequence = await drawNative(response);
+      } else if (type.startsWith("application/json")) {
+        const frame = await response.json();
+        draw(frame);
+        sequence = String(frame.sequence ?? "");
       } else {
-        draw(await response.json());
+        // Never stretch an unexpected bare image across the browser source.
+        clear();
+        throw new Error("Unsupported frame protocol");
       }
-      sequence = response.headers.get("X-FTL-Sequence") || "";
-      if (!sequence) retry = 30; // Old source compatibility.
+      if (!sequence) retry = 30;
     }
     lastSuccess = performance.now();
   } catch (_) {
