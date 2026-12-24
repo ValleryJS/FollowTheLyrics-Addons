@@ -13,7 +13,7 @@ obs = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(obs)
 
 try:
-    from playwright.sync_api import sync_playwright
+    from playwright.sync_api import sync_playwright, expect
 except ImportError:
     sync_playwright = None
 
@@ -66,7 +66,7 @@ class BrowserTest(unittest.TestCase):
                 second.close()
                 # Lyrics are data, never HTML.
                 frame[0] = dict(obs.blank(settings), text="<script>alert(1)</script>")
-                page.wait_for_function("document.getElementById('current').textContent === '<script>alert(1)</script>'")
+                expect(page.locator("#current")).to_have_text("<script>alert(1)</script>")
                 self.assertEqual(page.locator("#current script").count(), 0)
                 frame[0] = obs.blank(settings)
                 page.wait_for_selector("#lyrics", state="hidden")
