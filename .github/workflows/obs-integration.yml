@@ -24,8 +24,16 @@ jobs:
     runs-on: ${{ matrix.os }}
     env:
       QT_QPA_PLATFORM: offscreen
+      PYTHONPATH: ${{ github.workspace }}/ftl-core/src
+      FTL_NATIVE_TEST: "1"
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: War3l/FollowTheLyrics
+          ref: v2.2.0
+          path: ftl-core
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -36,7 +44,7 @@ jobs:
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y libegl1 libopengl0 libxkbcommon-x11-0
       - name: Install test dependencies
-        run: python -m pip install PyQt6 playwright
+        run: python -m pip install PyQt6==6.7.1 PyQt6-Qt6==6.7.3 numpy playwright
       - name: Install Chromium (Linux)
         if: runner.os == 'Linux'
         run: python -m playwright install --with-deps chromium
@@ -50,4 +58,4 @@ jobs:
       - name: Build installable ZIP
         run: python tools/package_addon.py obs-integration
       - name: Verify installable ZIP
-        run: python -m zipfile -t dist/obs-integration-1.0.0.zip
+        run: python -m zipfile -t dist/obs-integration-1.1.0.zip

@@ -70,7 +70,7 @@ class FrameTests(unittest.TestCase):
     def test_release_metadata(self):
         manifest = json.loads((ROOT / "manifest.json").read_text(encoding="utf-8"))
         self.assertEqual(manifest["id"], "obs-integration")
-        self.assertEqual(manifest["version"], "1.0.0")
+        self.assertEqual(manifest["version"], "1.1.0")
         self.assertEqual(manifest["api_version"], 1)
         self.assertTrue((ROOT / manifest["entry"]).is_file())
         self.assertLessEqual(len(manifest["listing"]["tags"]), 8)

@@ -1,7 +1,7 @@
 # OBS Integration for FollowTheLyrics
 ![OBS Integration thumbnail](thumbnail.png)
 
-**Version 1.0.0 • FollowTheLyrics 2.2.0 • API v1**
+**Version 1.1.0 • FollowTheLyrics 2.2.0 • API v1**
 
 Display synchronized lyrics in OBS Studio without having to display or capture
 FollowTheLyrics' desktop overlay. The add-on runs entirely on the same computer.
@@ -23,21 +23,33 @@ do not post it in screenshots or stream setup guides.
 
 ## Settings
 
-Open **General → OBS Integration** to configure:
+By default OBS follows FTL's **Display** and native style settings in real time.
+Classic, Typewriter and Edit use the actual FTL Qt renderer, including position,
+font, scale, colour, animation, timing, translations and title card preferences.
+The renderer is off-screen and does not inherit desktop visibility or game
+suppression. In Edit mode, independently randomized placements can differ from
+the desktop. The source preserves the selected FTL screen's aspect ratio and
+fits it within the OBS canvas; use matching aspect ratios for best results.
+
+Open **General → OBS Integration** for the additional sync offset and port.
+Turn off **Follow FTL Display and Style** to restore the custom browser
+appearance. The settings prefixed Custom then control:
 
 - Font family, size, base and sung-text colours, optional FTL album colour.
 - Real word-level highlighting for lyrics that have character timing. Otherwise,
   show the entire current line without fabricated word timing.
 - Optional upcoming line and text shadow.
 - Top, center or bottom placement, left/center/right alignment, padding.
-- Additional OBS timing offset in milliseconds (positive shows lyrics earlier).
 - Hide lyrics while paused or during long instrumental gaps.
-- Local HTTP port (default 17854). Another process using this port requires a
-  different port; use the OBS tab's Retry button if necessary.
+
+
+The local port defaults to 17854. Another process using this port requires a
+different port; use the OBS tab’s Retry button if necessary. Positive OBS offsets
+show lyrics earlier. Native mode follows FTL’s pause/gap behaviour.
 
 No OBS WebSocket plugin, remote hosting, internet service, or external Python
 dependencies are required. The server binds to 127.0.0.1 only and provides only
-fixed static assets and the current lyric frame. It rejects foreign Host headers,
+fixed static assets and the current lyric frame (JSON or transparent PNG). It rejects foreign Host headers,
 uses a persistent random URL token, and does not expose a directory or full
 lyric history. It stops when the add-on is disabled.
 
@@ -52,8 +64,11 @@ unsupported host it falls back to the public track/lyric events: line timing
 only, no guaranteed small-seek corrections, and playback may need to change
 tracks after enabling the add-on.
 
-The Browser source has its own styling; it is not a pixel-for-pixel capture of
-FTL's Qt rendering or other addons' custom visual effects. It receives no audio.
+Native mode renders with FTL’s bundled Qt renderer, not desktop capture.
+Rendering is active only while a browser source is polling, up to 25 fps; frames
+are capped at 2560 × 1440 to limit CPU and memory use. Unsupported native
+renderers fall back to the custom browser appearance. Third-party effects are
+not guaranteed across all add-on combinations. The source receives no audio.
 The original FTL timing offset applies in addition to the OBS offset when the
 core clock is available. The OBS tab's desktop-visibility button uses the
 standard FTL controller where available; the tray menu is always an alternative.
