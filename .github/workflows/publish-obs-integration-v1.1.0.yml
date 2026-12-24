@@ -1,0 +1,69 @@
+name: Publish OBS Integration 1.1.0
+on:
+  push:
+    branches:
+      - release-obs-integration-v1.1.0
+    paths:
+      - .github/workflows/publish-obs-integration-v1.1.0.yml
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      RELEASE_TAG: obs-integration-v1.1.0
+      RELEASE_COMMIT: 04e4ec6fc1c20b98f66567a1988a0f458f1145e4
+      RELEASE_ZIP: obs-integration-1.1.0.zip
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.RELEASE_COMMIT }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate source and manifest
+        run: |
+          test "$(git rev-parse HEAD)" = "$RELEASE_COMMIT"
+          python -m unittest discover -s tests -p test_obs_integration.py -v
+          python -c 'import json; m=json.load(open("addons/obs-integration/manifest.json")); assert m["id"] == "obs-integration" and m["version"] == "1.1.0"'
+      - name: Build and verify installation archive
+        run: |
+          python tools/package_addon.py obs-integration
+          python -m zipfile -t "dist/$RELEASE_ZIP"
+          (cd dist && sha256sum "$RELEASE_ZIP" > "$RELEASE_ZIP.sha256")
+      - name: Publish the stable release with the ZIP
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release already exists; refusing to overwrite its assets."
+            exit 1
+          fi
+          cat > /tmp/obs-release-notes.md <<'NOTES'
+          ## OBS Integration 1.1.0
+
+          OBS now follows FollowTheLyrics' native Display and Style settings by default.
+
+          - Classic, Typewriter and Edit use FTL's actual Qt renderer, including lyric transitions, word timing, font, colour, scaling, translations and title card preferences.
+          - Live changes to FTL Display settings appear in the browser source without reconfiguring OBS.
+          - Stream-only mode remains independent of desktop visibility and game suppression.
+          - Existing custom browser styling is available by turning off Follow FTL Display and Style.
+          - Transparent, local-only rendering starts on demand. Existing browser source URL and 1280 × 640 thumbnail are unchanged.
+
+          **Compatibility:** FollowTheLyrics 2.2.0. All 13 automated tests passed on Windows and Linux, including native FTL rendering and Chromium transparency. Real OBS Studio still requires a manual smoke test. Edit-mode placements are independently randomized; the source preserves the FTL screen aspect ratio and is capped at 2560 × 1440 at 25 fps.
+
+          ### Installation
+          Download the new ZIP, update the addon in FTL, then refresh your existing OBS Browser source. Leave Follow FTL Display and Style enabled.
+
+          [Documentation and settings](https://github.com/ValleryJS/FollowTheLyrics-Addons/tree/main/addons/obs-integration)
+          NOTES
+          gh release create "$RELEASE_TAG" "dist/$RELEASE_ZIP" "dist/$RELEASE_ZIP.sha256" \
+            --repo "$GITHUB_REPOSITORY" --target "$RELEASE_COMMIT" --title "OBS Integration v1.1.0" \
+            --notes-file /tmp/obs-release-notes.md --latest=false
+      - name: Verify published release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json url,isDraft,isPrerelease,assets
