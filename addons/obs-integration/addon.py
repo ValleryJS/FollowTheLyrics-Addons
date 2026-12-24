@@ -1,5 +1,6 @@
 """FTL's read-only, loopback-only browser source. No external dependencies."""
 import bisect
+import copy
 import json
 import math
 import os
@@ -11,7 +12,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 HOST = "127.0.0.1"
-POLL_MS = 50
+POLL_MS = 40
 STALE_SECONDS = 1.5
 MAX_HEADER = 8192
 DEFAULT_PORT = 17854
@@ -42,6 +43,7 @@ def choice(value, options, default):
 
 def parse_settings(raw):
     return {
+        "follow_display": raw.get("follow_display", True) is True,
         "port": int(number(raw.get("port"), DEFAULT_PORT, 1024, 65535)),
         "font": str(raw.get("font", "Segoe UI"))[:120].strip() or "Segoe UI",
         "font_size": int(number(raw.get("font_size"), 64, 16, 200)),
@@ -182,6 +184,9 @@ class LoopbackSource:
         self.closed = threading.Event()
         self.snapshot = (0, b"{}")
         self.empty = b"{}"
+        self.native = None
+        self.native_enabled = False
+        self.last_client = -float("inf")
         self.listener = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         try:
             # Avoid SO_REUSEADDR on Windows, where it can steal another listener.
@@ -250,6 +255,14 @@ class LoopbackSource:
         if method not in ("GET", "HEAD"):
             return self._reply(conn, "405 Method Not Allowed", "text/plain", b"Method not allowed")
         path = path.split("?", 1)[0]
+        if path == self.prefix + "frame":
+            self.last_client = self.clock()
+            if self.native_enabled:
+                native = self.native
+                if native and self.clock()-native[0] <= STALE_SECONDS:
+                    return self._reply(conn, "200 OK", "image/png", native[1], method)
+                return self._reply(conn, "200 OK", "application/json; charset=utf-8", self.empty, method)
+            path = self.prefix + "state"
         if path == self.prefix + "state":
             at, data = self.snapshot
             if self.clock()-at > STALE_SECONDS:
@@ -314,12 +327,155 @@ def overlay_frame(overlay, settings):
     return frame_for(overlay.lines, overlay.times, pos, overlay.playing, settings, accent)
 
 
+class NativeRenderer:
+    """Independent, never-shown FTL overlay driven by the existing playback clock.
+
+    Qt painting stays on the GUI thread. PNG compression happens on one worker
+    with a single replaceable pending frame, so slow clients cannot queue work.
+    """
+    def __init__(self, source):
+        from PyQt6.QtCore import Qt
+        # The core renderer is intentionally reused, not reimplemented.
+        if not hasattr(source, "cfg") or not hasattr(source, "playback"):
+            raise AttributeError("Native FTL renderer unavailable")
+
+        class OffscreenOverlay(type(source)):
+            def apply_geometry(self):
+                pass
+
+            def tuck(self, away):
+                pass
+
+            def keep_on_top(self):
+                pass
+
+            def harden_window(self):
+                pass
+
+            def place_window(self):
+                pass
+
+        self.source = source
+        self.widget = OffscreenOverlay(copy.deepcopy(source.cfg),
+                                       {"bureau": source.profile},
+                                       source.windowing, clock=source.clock)
+        self.widget.timer.stop()
+        self.widget.top_timer.stop()
+        self.widget.setAttribute(Qt.WidgetAttribute.WA_DontShowOnScreen)
+        self.signature = None
+        self.lines = None
+        self.condition = threading.Condition()
+        self.pending = None
+        self.result = None
+        self.generation = 0
+        self.closed = False
+        self.worker = threading.Thread(target=self._encode, name="FTL-OBS-PNG", daemon=True)
+        self.worker.start()
+
+    def invalidate(self):
+        with self.condition:
+            self.generation += 1
+            self.pending = self.result = None
+
+    def close(self):
+        with self.condition:
+            self.closed = True
+            self.pending = None
+            self.condition.notify()
+        self.worker.join(timeout=1)
+        self.widget.deleteLater()
+
+    def sync(self, offset_ms=0):
+        s, w = self.source, self.widget
+        cfg = copy.deepcopy(s.cfg)
+        cfg["offset"] += offset_ms / 1000
+        # Preserve FTL's chosen monitor geometry, profile and lyric exclusions.
+        signature = (s.track_key, s.state, s.width(), s.height(),
+                     cfg, s.profile_key, s._zones_key,
+                     tuple(line.translation for line in s.lines) if cfg.get("translation") else ())
+        changed = self.signature != signature or self.lines is not s.lines
+        w.cfg = cfg
+        w.resize(s.size())
+        for name in ("playback", "track", "track_key", "track_changed_at",
+                     "card_since", "cover_img", "lines", "times", "word_sync",
+                     "word_lines", "state", "playing", "accent", "upgrading",
+                     "beat_t", "beat_k", "profile_key", "profile", "zones",
+                     "_zones_key", "screen_areas", "elsewhere", "addon_manager"):
+            setattr(w, name, getattr(s, name))
+        # Never inherit desktop visibility or game-suppression flags.
+        w.user_hidden = False
+        w.in_game = False
+        if changed:
+            track_changed = self.signature is None or self.signature[0] != s.track_key
+            w.reset_layout()
+            w._hero_cache.clear()
+            w._card_fonts = None
+            w._card_rect = None
+            w.particles = []
+            if track_changed:
+                w.alpha = 0.0
+            self.signature = signature
+            self.lines = s.lines
+            self.invalidate()
+        w.tick(max(0.0, min(0.1, w.clock()-w.last_tick)))
+        return changed
+
+    def image(self):
+        from PyQt6.QtCore import QPoint
+        from PyQt6.QtGui import QImage, QPainter, QRegion
+        from PyQt6.QtWidgets import QWidget
+        w = self.widget
+        width, height = max(1, w.width()), max(1, w.height())
+        # Preserve aspect ratio, bound allocation even on multi-monitor systems.
+        scale = min(1.0, 2560 / width, 1440 / height)
+        image = QImage(max(1, round(width*scale)), max(1, round(height*scale)),
+                       QImage.Format.Format_ARGB32_Premultiplied)
+        image.fill(0)
+        if w.alpha >= 0.003:
+            painter = QPainter(image)
+            painter.scale(image.width()/width, image.height()/height)
+            try:
+                w.render(painter, QPoint(), QRegion(), QWidget.RenderFlag.DrawChildren)
+            finally:
+                painter.end()
+        return image
+
+    def submit(self):
+        image = self.image()
+        with self.condition:
+            self.pending = (self.generation, image)
+            self.condition.notify()
+
+    def latest(self):
+        with self.condition:
+            return self.result
+
+    def _encode(self):
+        from PyQt6.QtCore import QBuffer, QIODevice
+        while True:
+            with self.condition:
+                self.condition.wait_for(lambda: self.closed or self.pending is not None)
+                if self.closed:
+                    return
+                generation, image = self.pending
+                self.pending = None
+            buffer = QBuffer()
+            buffer.open(QIODevice.OpenModeFlag.WriteOnly)
+            if image.save(buffer, "PNG", 85):
+                data = bytes(buffer.data())
+                with self.condition:
+                    if not self.closed and generation == self.generation:
+                        self.result = (time.monotonic(), data)
+
+
 class Integration:
     def __init__(self, app_api):
         self.api = app_api
         self.settings = parse_settings(app_api.get_settings())
         self.fallback = CallbackPlayback()
         self.overlay = None
+        self.renderer = None
+        self.native_error = None
         self.mode = "Waiting for FTL"
         self.server = None
         self.error = ""
@@ -346,13 +502,23 @@ class Integration:
             self.api.log(self.error)
 
     def stop(self):
+        self.stop_renderer()
         if self.server:
             self.server.stop()
             self.server = None
 
+    def stop_renderer(self):
+        if self.renderer is not None:
+            self.renderer.close()
+            self.renderer = None
+        if self.server:
+            self.server.native = None
+            self.server.native_enabled = False
+
     def configure(self, raw):
         old_port = self.settings["port"]
         self.settings = parse_settings(raw)
+        self.native_error = None
         if old_port != self.settings["port"]:
             self.start()
         self.tick()
@@ -378,6 +544,38 @@ class Integration:
             self.overlay = None
             self.mode = "API fallback (line timing)"
             self.server.publish(self.fallback.snapshot(self.settings))
+
+        if not self.settings["follow_display"] or self.overlay is None:
+            self.stop_renderer()
+            return
+        if self.renderer is not None and self.renderer.source is not self.overlay:
+            self.stop_renderer()
+        # If there is no OBS/preview client, avoid rendering or encoding images.
+        if self.native_error is self.overlay:
+            self.mode = "Custom appearance (native renderer unavailable)"
+            return
+        try:
+            self.server.native_enabled = True
+            display_mode = self.overlay.cfg.get("mode", "classic")
+            self.mode = f"FTL Display · {display_mode.title()}"
+            if now - self.server.last_client > 2:
+                if self.renderer is not None:
+                    self.renderer.close()
+                    self.renderer = None
+                self.server.native = None
+                return
+            if self.renderer is None:
+                self.renderer = NativeRenderer(self.overlay)
+            if self.renderer.sync(self.settings["offset_ms"]):
+                self.server.native = None
+            # Expose only the newest completed image (or a blank until ready).
+            self.server.native = self.renderer.latest()
+            self.renderer.submit()
+        except (AttributeError, RuntimeError, TypeError, ValueError, IndexError, KeyError) as exc:
+            self.stop_renderer()
+            self.native_error = self.overlay
+            self.mode = "Custom appearance (native renderer unavailable)"
+            self.api.log(f"OBS native renderer unavailable: {exc}")
 
 
 def on_enable(app_api):
@@ -452,7 +650,8 @@ def tab_widgets(ui):
         "2. Paste the URL above. Set the size to your canvas, e.g. 1920 × 1080.\n"
         "3. Leave the source background transparent and keep its URL private.\n"
         "4. Hide FTL desktop lyrics using the button above or the FTL tray menu.\n\n"
-        "Change appearance, timing and port in General → OBS Integration. "
+        "OBS follows FTL’s Display and Style settings by default, even with desktop lyrics hidden. "
+        "For a separate appearance, turn off Follow FTL Display in General → OBS Integration. "
         "No text is displayed until FTL has lyrics and playback is active."
     )
     guide.setWordWrap(True)

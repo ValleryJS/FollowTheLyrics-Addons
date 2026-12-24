@@ -2,6 +2,8 @@
 const stage = document.getElementById("stage");
 const lyrics = document.getElementById("lyrics");
 const current = document.getElementById("current");
+const canvas = document.getElementById("native");
+const ctx = canvas.getContext("2d");
 const upcoming = document.getElementById("upcoming");
 let previousStyle = "";
 let previousWords = "";
@@ -9,6 +11,8 @@ let previousText = "";
 let lastSuccess = 0;
 
 function clear() {
+  canvas.hidden = true;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
   lyrics.hidden = true;
   current.replaceChildren();
   upcoming.textContent = "";
@@ -16,6 +20,7 @@ function clear() {
 }
 
 function draw(frame) {
+  if (!canvas.hidden) clear();
   const s = frame.style || {};
   const styleKey = JSON.stringify(s);
   if (styleKey !== previousStyle) {
@@ -62,18 +67,31 @@ async function poll() {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 650);
   try {
-    const response = await fetch("state", {cache: "no-store", signal: controller.signal});
+    const response = await fetch("frame", {cache: "no-store", signal: controller.signal});
     if (!response.ok) throw new Error("Source unavailable");
-    draw(await response.json());
+    if (response.headers.get("content-type").startsWith("image/png")) {
+      const bitmap = await createImageBitmap(await response.blob());
+      if (!lyrics.hidden) clear();
+      if (canvas.width !== bitmap.width || canvas.height !== bitmap.height) {
+        canvas.width = bitmap.width;
+        canvas.height = bitmap.height;
+      }
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(bitmap, 0, 0);
+      bitmap.close();
+      canvas.hidden = false;
+    } else {
+      draw(await response.json());
+    }
     lastSuccess = performance.now();
   } catch (_) {
     if (performance.now() - lastSuccess > 850) clear();
   } finally {
     clearTimeout(timeout);
-    setTimeout(poll, 80);
+    setTimeout(poll, 30);
   }
 }
 setInterval(() => {
-  if (performance.now() - lastSuccess > 1000 && !lyrics.hidden) clear();
+  if (performance.now() - lastSuccess > 1000 && (!lyrics.hidden || !canvas.hidden)) clear();
 }, 200);
 poll();

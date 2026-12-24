@@ -2,6 +2,8 @@
 Run with: pip install playwright && playwright install chromium.
 """
 import importlib.util
+import struct
+import zlib
 import threading
 import time
 import unittest
@@ -68,6 +70,23 @@ class BrowserTest(unittest.TestCase):
                 frame[0] = dict(obs.blank(settings), text="<script>alert(1)</script>")
                 expect(page.locator("#current")).to_have_text("<script>alert(1)</script>")
                 self.assertEqual(page.locator("#current script").count(), 0)
+                # Native mode receives an alpha PNG, not a second HTML lyric.
+                def chunk(kind, value):
+                    return (struct.pack(">I", len(value)) + kind + value
+                            + struct.pack(">I", zlib.crc32(kind + value)))
+                png = (b"\x89PNG\r\n\x1a\n"
+                       + chunk(b"IHDR", struct.pack(">IIBBBBB", 2, 1, 8, 6, 0, 0, 0))
+                       + chunk(b"IDAT", zlib.compress(b"\0\xff\0\0\xff\0\0\0\0"))
+                       + chunk(b"IEND", b""))
+                server.native = (time.monotonic(), png)
+                server.native_enabled = True
+                page.wait_for_selector("#native:not([hidden])")
+                self.assertTrue(page.locator("#lyrics").is_hidden())
+                self.assertEqual(page.evaluate("Array.from(document.querySelector('#native').getContext('2d').getImageData(0,0,2,1).data)"),
+                                 [255, 0, 0, 255, 0, 0, 0, 0])
+                server.native = None
+                page.wait_for_selector("#native", state="hidden")
+                server.native_enabled = False
                 frame[0] = obs.blank(settings)
                 page.wait_for_selector("#lyrics", state="hidden")
                 frame[0] = dict(obs.blank(settings), text="Reconnected")
