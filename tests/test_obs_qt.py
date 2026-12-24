@@ -11,7 +11,7 @@ import json
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 try:
-    from PyQt6.QtWidgets import QApplication, QWidget, QPushButton, QLineEdit
+    from PyQt6.QtWidgets import QApplication, QWidget, QPushButton, QLineEdit, QComboBox, QCheckBox
 except ImportError:
     QApplication = None
 
@@ -66,7 +66,23 @@ class QtLifecycleTest(unittest.TestCase):
             self.assertIsNotNone(obs.service.server, obs.service.error)
             widgets = obs.tab_widgets(None)
             root = widgets[0]
-            line = root.findChild(QLineEdit)
+            line = root.findChild(QLineEdit, "obs_url")
+            mode = root.findChild(QComboBox, "obs_mode")
+            tilt = root.findChild(QCheckBox, "obs_tilt")
+            mode.setCurrentIndex(mode.findData("edit"))
+            tilt.setChecked(False)
+            self.assertFalse(obs.service.display["tilt"])
+            mode.setCurrentIndex(mode.findData("classic"))
+            self.assertFalse(tilt.isEnabled())
+            mode.setCurrentIndex(mode.findData("edit"))
+            self.assertTrue(tilt.isEnabled())
+            self.assertFalse(tilt.isChecked())
+            fps = root.findChild(QComboBox, "obs_fps")
+            fps.setCurrentIndex(fps.findData(30))
+            self.assertEqual(obs.timer.interval(), 33)
+            saved = json.loads((Path(folder)/"obs-display.json").read_text())
+            self.assertEqual(saved["fps"], 30)
+            self.assertFalse(saved["tilt"])
             self.assertEqual(line.text(), obs.service.server.url)
             hide = next(button for button in root.findChildren(QPushButton)
                         if button.text() == "Hide desktop lyrics")

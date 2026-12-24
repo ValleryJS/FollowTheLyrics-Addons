@@ -4,6 +4,7 @@ import socket
 import struct
 import tempfile
 import time
+import threading
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
@@ -70,7 +71,7 @@ class FrameTests(unittest.TestCase):
     def test_release_metadata(self):
         manifest = json.loads((ROOT / "manifest.json").read_text(encoding="utf-8"))
         self.assertEqual(manifest["id"], "obs-integration")
-        self.assertEqual(manifest["version"], "1.1.0")
+        self.assertEqual(manifest["version"], "1.2.0")
         self.assertEqual(manifest["api_version"], 1)
         self.assertTrue((ROOT / manifest["entry"]).is_file())
         self.assertLessEqual(len(manifest["listing"]["tags"]), 8)
@@ -86,6 +87,27 @@ class FrameTests(unittest.TestCase):
         self.assertEqual(s["font_size"], 64)
         self.assertEqual(s["position"], "bottom")
         self.assertEqual(s["offset_ms"], -10000)
+
+    def test_independent_profile_persistence(self):
+        with tempfile.TemporaryDirectory() as folder:
+            original, first = obs.load_display(folder, obs.parse_settings({}))
+            self.assertTrue(first)
+            self.assertEqual(original["fps"], 60)
+            profile = obs.parse_display(dict(original, mode="classic", tilt=False,
+                                             resolution="1280x720", scale=9, fps=30))
+            obs.save_display(folder, profile)
+            restored, first = obs.load_display(folder, obs.parse_settings({"follow_display":False}))
+            self.assertFalse(first)
+            self.assertEqual(restored, profile)
+            self.assertEqual(restored["scale"], 1.6)
+            self.assertFalse(restored["tilt"])
+
+    def test_legacy_migration(self):
+        with tempfile.TemporaryDirectory() as folder:
+            profile, first = obs.load_display(folder, obs.parse_settings({"follow_display":False,"offset_ms":150}))
+            self.assertTrue(first)
+            self.assertEqual(profile["mode"], "legacy")
+            self.assertEqual(profile["offset_ms"], 150)
 
 
 class HTTPTests(unittest.TestCase):
@@ -112,6 +134,32 @@ class HTTPTests(unittest.TestCase):
             with self.assertRaises(HTTPError) as err:
                 urlopen(path, timeout=2)
             self.assertEqual(err.exception.code, 404)
+
+    def test_latest_frame_and_concurrent_long_poll(self):
+        self.server.set_native(True)
+        with urlopen(self.server.url+"frame", timeout=2) as res:
+            seq = res.headers["X-FTL-Sequence"]
+        responses = []
+        def wait_frame():
+            with urlopen(self.server.url+"frame?after="+seq, timeout=2) as res:
+                responses.append((res.status, res.read(), res.headers.get("X-FTL-Offset")))
+        threads = [threading.Thread(target=wait_frame) for _ in range(2)]
+        for t in threads:
+            t.start()
+        time.sleep(.04)
+        self.server.publish_native(b"test-png", (1920,1080,25,40), self.server.clock())
+        for t in threads:
+            t.join(2)
+        self.assertEqual(responses, [(200, b"test-png", "25,40")]*2)
+        with urlopen(self.server.url+"frame", timeout=2) as res:
+            seq2 = res.headers["X-FTL-Sequence"]
+            self.assertNotEqual(seq, seq2)
+            self.assertEqual(res.headers["X-FTL-Canvas"], "1920,1080")
+        with urlopen(self.server.url+"frame?after="+seq2, timeout=2) as res:
+            self.assertEqual(res.status, 204)
+        self.server.clear_native()
+        with urlopen(self.server.url+"frame?after="+seq2, timeout=2) as res:
+            self.assertEqual(json.load(res)["text"], "")
 
     def test_bad_host(self):
         with socket.create_connection((obs.HOST, self.server.port), timeout=1) as conn:

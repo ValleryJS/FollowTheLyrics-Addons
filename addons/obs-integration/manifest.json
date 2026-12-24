@@ -1,7 +1,7 @@
 {
   "id": "obs-integration",
   "name": "OBS Integration",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "type": "ftl",
   "api_version": 1,
   "entry": "addon.py",
@@ -16,7 +16,8 @@
       "key": "follow_display",
       "type": "boolean",
       "label": "Follow FTL Display and Style (disable for custom OBS appearance)",
-      "default": true
+      "default": true,
+      "hidden": true
     },
     {
       "key": "port",
@@ -27,85 +28,86 @@
     {
       "key": "font",
       "type": "text",
-      "label": "Custom: Font family",
+      "label": "Legacy browser: Font family",
       "default": "Segoe UI"
     },
     {
       "key": "font_size",
       "type": "text",
-      "label": "Custom: Font size in pixels",
+      "label": "Legacy browser: Font size in pixels",
       "default": "64"
     },
     {
       "key": "text_color",
       "type": "color",
-      "label": "Custom: Lyric colour",
+      "label": "Legacy browser: Lyric colour",
       "default": "#FFFFFF"
     },
     {
       "key": "highlight_color",
       "type": "color",
-      "label": "Custom: Sung lyric colour",
+      "label": "Legacy browser: Sung lyric colour",
       "default": "#8EE8FF"
     },
     {
       "key": "album_color",
       "type": "boolean",
-      "label": "Custom: Use FTL album colour for highlights",
+      "label": "Legacy browser: Use FTL album colour for highlights",
       "default": false
     },
     {
       "key": "karaoke",
       "type": "boolean",
-      "label": "Custom: Highlight sung words when timing is available",
+      "label": "Legacy browser: Highlight sung words when timing is available",
       "default": true
     },
     {
       "key": "outline",
       "type": "boolean",
-      "label": "Custom: Text shadow / outline",
+      "label": "Legacy browser: Text shadow / outline",
       "default": true
     },
     {
       "key": "next_line",
       "type": "boolean",
-      "label": "Custom: Show upcoming line",
+      "label": "Legacy browser: Show upcoming line",
       "default": false
     },
     {
       "key": "position",
       "type": "text",
-      "label": "Custom: Vertical position (top, center, bottom)",
+      "label": "Legacy browser: Vertical position (top, center, bottom)",
       "default": "bottom"
     },
     {
       "key": "alignment",
       "type": "text",
-      "label": "Custom: Text alignment (left, center, right)",
+      "label": "Legacy browser: Text alignment (left, center, right)",
       "default": "center"
     },
     {
       "key": "margin",
       "type": "text",
-      "label": "Custom: Padding in pixels",
+      "label": "Legacy browser: Padding in pixels",
       "default": "24"
     },
     {
       "key": "offset_ms",
       "type": "text",
       "label": "Additional sync offset in milliseconds (+ earlier)",
-      "default": "0"
+      "default": "0",
+      "hidden": true
     },
     {
       "key": "hide_paused",
       "type": "boolean",
-      "label": "Custom: Hide lyrics when playback is paused",
+      "label": "Legacy browser: Hide lyrics when playback is paused",
       "default": true
     },
     {
       "key": "hide_gaps",
       "type": "boolean",
-      "label": "Custom: Hide lyrics during long instrumental gaps",
+      "label": "Legacy browser: Hide lyrics during long instrumental gaps",
       "default": true
     }
   ],
@@ -120,6 +122,6 @@
       "overlay",
       "karaoke"
     ],
-    "instructions": "Requires FollowTheLyrics 2.2.0 and OBS Studio. Install and enable the ZIP, open the OBS tab, copy the URL into an OBS Browser source and set its dimensions to your canvas. Hide the FTL desktop lyrics if desired. By default follows FTL Display and Style. Optional custom appearance and sync under General > OBS Integration. No OBS WebSocket plugin is needed."
+    "instructions": "Requires FollowTheLyrics 2.2.0 and OBS Studio. Install and enable the ZIP, open the OBS tab, select the independent Display mode, 3D effect and output settings, then paste the URL into an OBS Browser source. Match the canvas and FPS. Hide desktop lyrics if desired. No OBS WebSocket plugin is needed."
   }
 }
