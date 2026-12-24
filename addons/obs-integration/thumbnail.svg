@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640">
+  <title>FollowTheLyrics OBS Integration add-on</title>
+  <defs>
+    <linearGradient id="background" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#181522"/>
+      <stop offset=".58" stop-color="#10121b"/>
+      <stop offset="1" stop-color="#0b1720"/>
+    </linearGradient>
+    <radialGradient id="aura">
+      <stop offset="0" stop-color="#6560cc" stop-opacity=".24"/>
+      <stop offset="1" stop-color="#6560cc" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#b99bff"/>
+      <stop offset=".55" stop-color="#8fa9ff"/>
+      <stop offset="1" stop-color="#64e3ff"/>
+    </linearGradient>
+    <linearGradient id="frame" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#383347"/>
+      <stop offset="1" stop-color="#1b2633"/>
+    </linearGradient>
+    <linearGradient id="screen" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#26243e"/>
+      <stop offset="1" stop-color="#131a27"/>
+    </linearGradient>
+    <pattern id="grid" width="28" height="28" patternUnits="userSpaceOnUse">
+      <path d="M28 0H0V28" fill="none" stroke="#525878" stroke-opacity=".13" stroke-width="1"/>
+    </pattern>
+    <clipPath id="screenclip"><rect x="428" y="156" width="424" height="178" rx="9"/></clipPath>
+  </defs>
+  <rect width="1280" height="640" fill="url(#background)"/>
+  <ellipse cx="640" cy="250" rx="580" ry="310" fill="url(#aura)"/>
+  <path d="M0 0H222L0 140Z" fill="#7950c9"/>
+  <path d="M1280 640H1058L1280 500Z" fill="#426d97"/>
+  <path d="M0 220Q92 320 0 420M1280 220Q1188 320 1280 420" fill="none" stroke="#42445d" stroke-opacity=".46" stroke-width="2"/>
+  <g font-family="DejaVu Sans, sans-serif" text-anchor="middle">
+    <path d="M249 65H405M875 65H1031" stroke="#4b465e" stroke-width="2"/>
+    <text x="640" y="73" font-size="24" letter-spacing="7" font-weight="bold" fill="#e1dfec">FOLLOWTHELYRICS</text>
+    <rect x="582" y="91" width="116" height="30" rx="15" fill="#272339" stroke="#68518d"/>
+    <text x="640" y="111" font-size="13" font-weight="bold" letter-spacing="2" fill="#d2bcff">ADD-ON</text>
+  </g>
+  <!-- Independent lyric and broadcast signals -->
+  <g stroke="url(#accent)" stroke-linecap="round" fill="none">
+    <path d="M271 244h25l11-19 15 39 15-67 16 81 15-34h35" stroke-width="4" opacity=".85"/>
+    <path d="M875 244h30" stroke-width="2" stroke-dasharray="4 8"/>
+    <path d="M936 228q-16 16 0 32M924 214q-31 31 0 62M968 228q16 16 0 32M980 214q31 31 0 62" stroke-width="3.5"/>
+    <circle cx="952" cy="244" r="6" fill="#8dddfa" stroke="none"/>
+  </g>
+  <!-- Stylized video canvas, distinct from any OBS interface -->
+  <rect x="414" y="142" width="452" height="206" rx="19" fill="#080a10" opacity=".45" transform="translate(0 6)"/>
+  <rect x="414" y="142" width="452" height="206" rx="19" fill="url(#frame)" stroke="#726b88" stroke-width="2"/>
+  <rect x="428" y="156" width="424" height="178" rx="9" fill="url(#screen)"/>
+  <g clip-path="url(#screenclip)">
+    <rect x="428" y="156" width="424" height="178" fill="url(#grid)"/>
+    <path d="M428 290l82-61 47 28 87-73 73 64 47-31 88 60v57H428Z" fill="#404465" opacity=".34"/>
+    <path d="M428 320l97-65 56 39 72-36 73 37 58-26 68 43v22H428Z" fill="#1d2740"/>
+    <rect x="444" y="171" width="59" height="22" rx="5" fill="#3c243e"/>
+    <circle cx="454" cy="182" r="3" fill="#f885a7"/>
+    <text x="474" y="186" font-family="DejaVu Sans, sans-serif" font-weight="bold" font-size="10" text-anchor="middle" fill="#ffb5ce">LIVE</text>
+    <path d="M446 210v-8h8M826 202h8v8M446 314v8h8M826 322h8v-8" fill="none" stroke="#c6c5e1" stroke-opacity=".48" stroke-width="1.5"/>
+    <text x="640" y="281" font-family="DejaVu Sans, sans-serif" font-weight="bold" font-size="30" text-anchor="middle" fill="#080a13" opacity=".8" transform="translate(0 2)">YOUR LYRICS, LIVE</text>
+    <text x="640" y="281" font-family="DejaVu Sans, sans-serif" font-weight="bold" font-size="30" text-anchor="middle" fill="#f4f4fa"><tspan fill="#91dfff">YOUR LYRICS</tspan>, LIVE</text>
+    <rect x="580" y="293" width="120" height="3" rx="1.5" fill="#515975"/>
+    <rect x="580" y="293" width="76" height="3" rx="1.5" fill="url(#accent)"/>
+  </g>
+  <rect x="622" y="349" width="36" height="12" rx="3" fill="#4d4a62"/>
+  <rect x="586" y="361" width="108" height="6" rx="3" fill="#5b5870"/>
+  <g font-family="DejaVu Sans, sans-serif" text-anchor="middle">
+    <text x="640" y="452" font-size="76" letter-spacing="-2.5" font-weight="bold" fill="#f6f5f9"><tspan fill="url(#accent)">OBS</tspan> INTEGRATION</text>
+    <path d="M339 492H445M835 492H941" stroke="#57536b" stroke-width="2"/>
+    <text x="640" y="499" font-size="19" letter-spacing="4" fill="#bcbccf">STREAM-ONLY LYRICS</text>
+    <rect x="534" y="549" width="212" height="42" rx="21" fill="#222437" stroke="#525884"/>
+    <text x="640" y="576" font-size="15" letter-spacing="2" font-weight="bold" fill="#d5c9ff">BY VALLERYJS</text>
+  </g>
+</svg>
