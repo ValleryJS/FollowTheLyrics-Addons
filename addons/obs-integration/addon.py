@@ -393,7 +393,8 @@ class LoopbackSource:
             return
         if sequence == after and method == "GET":
             return self._reply(conn, "204 No Content", self.JSON, b"", method)
-        headers = f"X-FTL-Sequence: {sequence}\r\n"
+        # The positioned protocol deliberately has no custom HTTP metadata.
+        headers = "" if positioned else f"X-FTL-Sequence: {sequence}\r\n"
         if kind == "image/png" and geometry:
             width, height, x, y = geometry
             if positioned:

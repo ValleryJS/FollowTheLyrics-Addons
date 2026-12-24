@@ -78,15 +78,8 @@ class BrowserTest(unittest.TestCase):
                        + chunk(b"IHDR", struct.pack(">IIBBBBB", 2, 1, 8, 6, 0, 0, 0))
                        + chunk(b"IDAT", zlib.compress(b"\0\xff\0\0\xff\0\0\0\0"))
                        + chunk(b"IEND", b""))
-                # Simulate OBS/CEF not exposing custom X-FTL headers.
-                # Coordinates and sequence are required in the body itself.
-                def strip_headers(route):
-                    response = route.fetch()
-                    route.fulfill(response=response, headers={
-                        k:v for k,v in response.headers.items()
-                        if not k.lower().startswith("x-ftl-")
-                    })
-                page.route("**/frame-v2*", strip_headers)
+                # The positioned endpoint intentionally sends no X-FTL
+                # headers, reproducing header-less CEF compatibility.
                 server.set_native(True)
                 def wait_pixel(x, y, expected):
                     for _ in range(60):

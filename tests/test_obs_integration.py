@@ -138,6 +138,7 @@ class HTTPTests(unittest.TestCase):
     def test_latest_frame_and_concurrent_long_poll(self):
         self.server.set_native(True)
         with urlopen(self.server.url+"frame-v2", timeout=2) as res:
+            self.assertIsNone(res.headers.get("X-FTL-Sequence"))
             seq = json.load(res)["sequence"]
         responses = []
         def wait_frame():
