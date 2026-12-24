@@ -1,0 +1,68 @@
+name: Publish OBS Integration 1.2.1
+on:
+  push:
+    branches:
+      - release-obs-integration-v1.2.1
+    paths:
+      - .github/workflows/publish-obs-integration-v1.2.1.yml
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      RELEASE_TAG: obs-integration-v1.2.1
+      RELEASE_COMMIT: 31425e78ad88e97770e8404b0400c3f61c7acf3c
+      RELEASE_ZIP: obs-integration-1.2.1.zip
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.RELEASE_COMMIT }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate source and manifest
+        run: |
+          test "$(git rev-parse HEAD)" = "$RELEASE_COMMIT"
+          python -m unittest discover -s tests -p test_obs_integration.py -v
+          python -c 'import json; m=json.load(open("addons/obs-integration/manifest.json")); assert m["id"] == "obs-integration" and m["version"] == "1.2.1"'
+      - name: Build and verify installation archive
+        run: |
+          python tools/package_addon.py obs-integration
+          python -m zipfile -t "dist/$RELEASE_ZIP"
+          (cd dist && sha256sum "$RELEASE_ZIP" > "$RELEASE_ZIP.sha256")
+      - name: Publish the stable release with the ZIP
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release already exists; refusing to overwrite its assets."
+            exit 1
+          fi
+          cat > /tmp/obs-release-notes.md <<'NOTES'
+          ## OBS Integration 1.2.1
+
+          Hotfix for Edit-mode lyrics appearing enlarged and centred instead of retaining their intended position.
+
+          - Positioned frame protocol now includes canvas dimensions, crop offsets and sequence in the binary frame itself, independent of custom HTTP response headers.
+          - Older or cached browser scripts receive a true full-size transparent PNG instead of a bare cropped image.
+          - Cache-busted browser assets ensure the refreshed source uses the faster, positioned crop protocol.
+          - Retains independent display settings, native animations and the 30/60 FPS target.
+
+          **Compatibility:** FollowTheLyrics 2.2.0. All 16 automated tests passed on Windows and Linux, including actual native FTL rendering, Chromium placement on opposite sides, clearing old frames, and full-canvas legacy transport. The actual OBS Studio client still needs a manual check.
+
+          ### Installation
+          Update the add-on ZIP, ensure Edit is selected in FTL's OBS tab, then refresh the cache of the existing OBS Browser source. Match the browser source width and height to the selected OBS canvas in FTL. The URL and thumbnail are unchanged.
+
+          [Documentation and settings](https://github.com/ValleryJS/FollowTheLyrics-Addons/tree/main/addons/obs-integration)
+          NOTES
+          gh release create "$RELEASE_TAG" "dist/$RELEASE_ZIP" "dist/$RELEASE_ZIP.sha256" \
+            --repo "$GITHUB_REPOSITORY" --target "$RELEASE_COMMIT" --title "OBS Integration v1.2.1" \
+            --notes-file /tmp/obs-release-notes.md --latest=false
+      - name: Verify published release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json url,isDraft,isPrerelease,assets
