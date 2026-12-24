@@ -1,0 +1,70 @@
+name: Publish OBS Integration 1.2.0
+on:
+  push:
+    branches:
+      - release-obs-integration-v1.2.0
+    paths:
+      - .github/workflows/publish-obs-integration-v1.2.0.yml
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      RELEASE_TAG: obs-integration-v1.2.0
+      RELEASE_COMMIT: 514b8225f3808e0f43a086efe2bb751ea3f2c010
+      RELEASE_ZIP: obs-integration-1.2.0.zip
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.RELEASE_COMMIT }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate source and manifest
+        run: |
+          test "$(git rev-parse HEAD)" = "$RELEASE_COMMIT"
+          python -m unittest discover -s tests -p test_obs_integration.py -v
+          python -c 'import json; m=json.load(open("addons/obs-integration/manifest.json")); assert m["id"] == "obs-integration" and m["version"] == "1.2.0"'
+      - name: Build and verify installation archive
+        run: |
+          python tools/package_addon.py obs-integration
+          python -m zipfile -t "dist/$RELEASE_ZIP"
+          (cd dist && sha256sum "$RELEASE_ZIP" > "$RELEASE_ZIP.sha256")
+      - name: Publish the stable release with the ZIP
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release already exists; refusing to overwrite its assets."
+            exit 1
+          fi
+          cat > /tmp/obs-release-notes.md <<'NOTES'
+          ## OBS Integration 1.2.0
+
+          OBS now has its own persistent Display profile, independent of the desktop overlay.
+
+          - Select Classic, Typewriter, Edit or Legacy browser directly from the OBS tab.
+          - Independent 3D side perspective, stacked words, colours, style, font, positioning, effects and track-card controls.
+          - Direct transparent QImage rendering avoids hidden-widget backing-store copies and desktop DPI dependence.
+          - New 60 FPS target (30 FPS option), 720p/1080p/1440p/vertical output choices, and sync offset.
+          - Cropped transparent PNG frames retain their canvas positions and are delivered immediately via sequence-aware long polling, without repeated full-frame transfers.
+          - Copy the current FTL appearance on demand. The desktop config, source URL and 1280 × 640 thumbnail are unchanged.
+
+          **Compatibility:** FollowTheLyrics 2.2.0. All 16 automated tests passed on Windows and Linux including real native 3D toggling, profile persistence, PNG crop placement, and Chromium transparency. Actual OBS Studio performance is hardware- and effect-dependent; 60 FPS is a target, not a guarantee.
+
+          ### Installation
+          Update the add-on ZIP, open OBS in FollowTheLyrics, and select your preferred appearance. In OBS Studio's Browser source properties, match width/height and set custom FPS to 60 (or 30 for lower CPU load). Refresh the existing source; no new URL is required.
+
+          [Documentation and settings](https://github.com/ValleryJS/FollowTheLyrics-Addons/tree/main/addons/obs-integration)
+          NOTES
+          gh release create "$RELEASE_TAG" "dist/$RELEASE_ZIP" "dist/$RELEASE_ZIP.sha256" \
+            --repo "$GITHUB_REPOSITORY" --target "$RELEASE_COMMIT" --title "OBS Integration v1.2.0" \
+            --notes-file /tmp/obs-release-notes.md --latest=false
+      - name: Verify published release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json url,isDraft,isPrerelease,assets
