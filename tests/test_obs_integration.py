@@ -1,6 +1,7 @@
 import importlib.util
 import json
 import socket
+import struct
 import tempfile
 import time
 import unittest
@@ -65,6 +66,17 @@ class FrameTests(unittest.TestCase):
         self.assertEqual(fallback.snapshot(self.settings)["text"], "")
         fallback.on_track(None)
         self.assertEqual(fallback.snapshot(self.settings)["text"], "")
+
+    def test_release_metadata(self):
+        manifest = json.loads((ROOT / "manifest.json").read_text(encoding="utf-8"))
+        self.assertEqual(manifest["id"], "obs-integration")
+        self.assertEqual(manifest["version"], "1.0.0")
+        self.assertEqual(manifest["api_version"], 1)
+        self.assertTrue((ROOT / manifest["entry"]).is_file())
+        self.assertLessEqual(len(manifest["listing"]["tags"]), 8)
+        png = (ROOT / "thumbnail.png").read_bytes()
+        self.assertTrue(png.startswith(b"\x89PNG\r\n\x1a\n"))
+        self.assertEqual(struct.unpack(">II", png[16:24]), (1280, 640))
 
     def test_settings_validation(self):
         s = obs.parse_settings({"port":"bad", "text_color":"invalid", "font_size":"NaN",

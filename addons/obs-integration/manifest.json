@@ -6,23 +6,114 @@
   "api_version": 1,
   "entry": "addon.py",
   "author": "ValleryJS",
-  "description": "A transparent, synchronized OBS Browser Source for FollowTheLyrics. Stream lyrics without a desktop overlay.",
-  "tab": {"title": "OBS", "hint": "Connect OBS Studio and manage your stream-only lyrics."},
+  "description": "Display synchronized FollowTheLyrics lyrics in OBS Studio without showing them on your gameplay screen.",
+  "tab": {
+    "title": "OBS",
+    "hint": "Connect OBS Studio and manage your stream-only lyrics."
+  },
   "settings": [
-    {"key": "port", "type": "text", "label": "Browser source port (restart source if changed)", "default": "17854"},
-    {"key": "font", "type": "text", "label": "Font family", "default": "Segoe UI"},
-    {"key": "font_size", "type": "text", "label": "Font size in pixels", "default": "64"},
-    {"key": "text_color", "type": "color", "label": "Lyric colour", "default": "#FFFFFF"},
-    {"key": "highlight_color", "type": "color", "label": "Sung lyric colour", "default": "#8EE8FF"},
-    {"key": "album_color", "type": "boolean", "label": "Use FTL album colour for highlights", "default": false},
-    {"key": "karaoke", "type": "boolean", "label": "Highlight sung words when timing is available", "default": true},
-    {"key": "outline", "type": "boolean", "label": "Text shadow / outline", "default": true},
-    {"key": "next_line", "type": "boolean", "label": "Show upcoming line", "default": false},
-    {"key": "position", "type": "text", "label": "Vertical position (top, center, bottom)", "default": "bottom"},
-    {"key": "alignment", "type": "text", "label": "Text alignment (left, center, right)", "default": "center"},
-    {"key": "margin", "type": "text", "label": "Padding in pixels", "default": "24"},
-    {"key": "offset_ms", "type": "text", "label": "Additional sync offset in milliseconds (+ earlier)", "default": "0"},
-    {"key": "hide_paused", "type": "boolean", "label": "Hide lyrics when playback is paused", "default": true},
-    {"key": "hide_gaps", "type": "boolean", "label": "Hide lyrics during long instrumental gaps", "default": true}
-  ]
+    {
+      "key": "port",
+      "type": "text",
+      "label": "Browser source port (restart source if changed)",
+      "default": "17854"
+    },
+    {
+      "key": "font",
+      "type": "text",
+      "label": "Font family",
+      "default": "Segoe UI"
+    },
+    {
+      "key": "font_size",
+      "type": "text",
+      "label": "Font size in pixels",
+      "default": "64"
+    },
+    {
+      "key": "text_color",
+      "type": "color",
+      "label": "Lyric colour",
+      "default": "#FFFFFF"
+    },
+    {
+      "key": "highlight_color",
+      "type": "color",
+      "label": "Sung lyric colour",
+      "default": "#8EE8FF"
+    },
+    {
+      "key": "album_color",
+      "type": "boolean",
+      "label": "Use FTL album colour for highlights",
+      "default": false
+    },
+    {
+      "key": "karaoke",
+      "type": "boolean",
+      "label": "Highlight sung words when timing is available",
+      "default": true
+    },
+    {
+      "key": "outline",
+      "type": "boolean",
+      "label": "Text shadow / outline",
+      "default": true
+    },
+    {
+      "key": "next_line",
+      "type": "boolean",
+      "label": "Show upcoming line",
+      "default": false
+    },
+    {
+      "key": "position",
+      "type": "text",
+      "label": "Vertical position (top, center, bottom)",
+      "default": "bottom"
+    },
+    {
+      "key": "alignment",
+      "type": "text",
+      "label": "Text alignment (left, center, right)",
+      "default": "center"
+    },
+    {
+      "key": "margin",
+      "type": "text",
+      "label": "Padding in pixels",
+      "default": "24"
+    },
+    {
+      "key": "offset_ms",
+      "type": "text",
+      "label": "Additional sync offset in milliseconds (+ earlier)",
+      "default": "0"
+    },
+    {
+      "key": "hide_paused",
+      "type": "boolean",
+      "label": "Hide lyrics when playback is paused",
+      "default": true
+    },
+    {
+      "key": "hide_gaps",
+      "type": "boolean",
+      "label": "Hide lyrics during long instrumental gaps",
+      "default": true
+    }
+  ],
+  "listing": {
+    "homepage": "https://github.com/ValleryJS/FollowTheLyrics-Addons/tree/main/addons/obs-integration",
+    "image": "https://raw.githubusercontent.com/ValleryJS/FollowTheLyrics-Addons/main/addons/obs-integration/thumbnail.png",
+    "tags": [
+      "obs",
+      "streaming",
+      "lyrics",
+      "browser-source",
+      "overlay",
+      "karaoke"
+    ],
+    "instructions": "Requires FollowTheLyrics 2.2.0 and OBS Studio. Install and enable the ZIP, open the OBS tab, copy the URL into an OBS Browser source and set its dimensions to your canvas. Hide the FTL desktop lyrics if desired. Configure appearance and sync under General > OBS Integration. No OBS WebSocket plugin is needed."
+  }
 }

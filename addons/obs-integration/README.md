@@ -1,5 +1,7 @@
 # OBS Integration for FollowTheLyrics
-**Version 1.0.0 • FTL 2.2.0 target • API v1**
+![OBS Integration thumbnail](thumbnail.png)
+
+**Version 1.0.0 • FollowTheLyrics 2.2.0 • API v1**
 
 Display synchronized lyrics in OBS Studio without having to display or capture
 FollowTheLyrics' desktop overlay. The add-on runs entirely on the same computer.
@@ -58,10 +60,10 @@ standard FTL controller where available; the tray menu is always an alternative.
 
 ## Testing
 
-From the repository root:
+From the repository root (the Qt and Chromium smoke tests require their optional test dependencies):
 
 ```sh
-python -m unittest discover -s tests -p test_obs_integration.py -v
+python -m unittest discover -s tests -p 'test_obs_*.py' -v
 python tools/package_addon.py obs-integration
 ```
 

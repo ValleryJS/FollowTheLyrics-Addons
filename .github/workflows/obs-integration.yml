@@ -1,0 +1,53 @@
+name: OBS Integration checks
+on:
+  push:
+    paths:
+      - "addons/obs-integration/**"
+      - "tests/test_obs_*.py"
+      - ".github/workflows/obs-integration.yml"
+  pull_request:
+    paths:
+      - "addons/obs-integration/**"
+      - "tests/test_obs_*.py"
+      - ".github/workflows/obs-integration.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    env:
+      QT_QPA_PLATFORM: offscreen
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install Linux Qt libraries
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libegl1 libopengl0 libxkbcommon-x11-0
+      - name: Install test dependencies
+        run: python -m pip install PyQt6 playwright
+      - name: Install Chromium (Linux)
+        if: runner.os == 'Linux'
+        run: python -m playwright install --with-deps chromium
+      - name: Install Chromium (Windows)
+        if: runner.os == 'Windows'
+        run: python -m playwright install chromium
+      - name: Syntax check
+        run: node --check addons/obs-integration/overlay.js
+      - name: Run unit, Qt and browser tests
+        run: python -m unittest discover -s tests -p "test_obs_*.py" -v
+      - name: Build installable ZIP
+        run: python tools/package_addon.py obs-integration
+      - name: Verify installable ZIP
+        run: python -m zipfile -t dist/obs-integration-1.0.0.zip
