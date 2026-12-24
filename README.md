@@ -6,7 +6,7 @@ Independent add-ons for [FollowTheLyrics](https://github.com/War3l/FollowTheLyri
 
 | Add-on | Folder | Status |
 | --- | --- | --- |
-| **OBS Integration** | [`addons/obs-integration/`](addons/obs-integration/) | v1.2.0, complete source; independent native lyric modes and low-latency OBS output |
+| **OBS Integration** | [`addons/obs-integration/`](addons/obs-integration/) | v1.2.1, complete source; independent native lyric modes and positioned low-latency OBS output |
 | **Music History** | [`addons/music-history/`](addons/music-history/) | v1.1.1, complete source; private local listening history |
 | **FTL RGB Sync** | [`addons/ftl-rgb-sync/`](addons/ftl-rgb-sync/) | v0.3.0, complete source; GALLEON Direct hardware-tested, experimental |
 | **Discord Rich Presence Extended (RPC+)** | [`addons/discord-track-status/`](addons/discord-track-status/) | v0.3.0, complete source; requires Discord Rich Presence 1.1.5 |

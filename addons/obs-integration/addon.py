@@ -6,6 +6,7 @@ import math
 import os
 import re
 import socket
+import struct
 import threading
 import time
 from pathlib import Path
@@ -245,6 +246,10 @@ class LoopbackSource:
         self.last_client = -float("inf")
         self.sequence = 0
         self.packet = (0, self.JSON, self.empty, ())
+        # Cached full-canvas compatibility PNG for older browser JS. Modern
+        # clients opt in to a separate, explicitly positioned crop protocol.
+        self.full_lock = threading.Lock()
+        self.full_cache = None
         self.slots = threading.BoundedSemaphore(10)
         self.listener = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         try:
@@ -270,7 +275,7 @@ class LoopbackSource:
         # Caller holds condition. Static/blank frames serve as a heartbeat,
         # without sending identical image data or advancing the sequence.
         if force or self.packet[1:] != (kind, body, geometry):
-            self.sequence += 1
+            self.sequence = (self.sequence + 1) & 0xffffffff
             self.condition.notify_all()
         self.packet = (at, kind, body, geometry)
 
@@ -354,9 +359,10 @@ class LoopbackSource:
         if method not in ("GET", "HEAD"):
             return self._reply(conn, "405 Method Not Allowed", "text/plain", b"Method not allowed")
         path, _, query = path.partition("?")
-        if path == self.prefix + "frame":
+        if path in (self.prefix + "frame", self.prefix + "frame-v2"):
             after = re.fullmatch(r"after=(\d{1,20})", query)
-            return self._frame(conn, method, int(after[1]) if after else -1)
+            return self._frame(conn, method, int(after[1]) if after else -1,
+                               positioned=path.endswith("/frame-v2"))
         if path == self.prefix + "state":
             at, data = self.snapshot
             if self.clock()-at > STALE_SECONDS:
@@ -368,7 +374,7 @@ class LoopbackSource:
                 return self._reply(conn, "200 OK", *item, method)
         return self._reply(conn, "404 Not Found", "text/plain", b"Not found", method)
 
-    def _frame(self, conn, method, after):
+    def _frame(self, conn, method, after, positioned=False):
         deadline = time.monotonic() + .30
         with self.condition:
             self.last_client = self.clock()
@@ -387,11 +393,57 @@ class LoopbackSource:
             return
         if sequence == after and method == "GET":
             return self._reply(conn, "204 No Content", self.JSON, b"", method)
-        headers = f"X-FTL-Sequence: {sequence}\r\n"
-        if geometry:
+        # The positioned protocol deliberately has no custom HTTP metadata.
+        headers = "" if positioned else f"X-FTL-Sequence: {sequence}\r\n"
+        if kind == "image/png" and geometry:
             width, height, x, y = geometry
-            headers += f"X-FTL-Canvas: {width},{height}\r\nX-FTL-Offset: {x},{y}\r\n"
+            if positioned:
+                # The crop is NEVER exposed as a bare image. Canvas dimensions,
+                # absolute placement and sequence are in the same binary body,
+                # even if OBS/CEF strips non-standard response headers.
+                data = struct.pack(">4sIIIII", b"FTL2", sequence & 0xffffffff,
+                                   width, height, x, y) + data
+                kind = "application/octet-stream"
+            else:
+                # Old and cached clients may scale a bare PNG to fit. Give them
+                # a true full-size transparent image, not the optimized crop.
+                try:
+                    data = self._full_canvas_png(sequence, data, geometry)
+                    headers += f"X-FTL-Canvas: {width},{height}\r\nX-FTL-Offset: 0,0\r\n"
+                except (ImportError, RuntimeError, ValueError):
+                    kind, data = self.JSON, self.empty
+        if positioned and kind == self.JSON:
+            # JSON fallback also includes its sequence in the body.
+            value = json.loads(data)
+            value["sequence"] = str(sequence)
+            data = json.dumps(value, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
         return self._reply(conn, "200 OK", kind, data, method, headers)
+
+    def _full_canvas_png(self, sequence, data, geometry):
+        width, height, x, y = geometry
+        with self.full_lock:
+            if self.full_cache and self.full_cache[0] == sequence:
+                return self.full_cache[1]
+            from PyQt6.QtCore import QBuffer, QIODevice
+            from PyQt6.QtGui import QImage, QPainter
+            crop = QImage.fromData(data, "PNG")
+            if crop.isNull() or x < 0 or y < 0 or x+crop.width() > width or y+crop.height() > height:
+                raise ValueError("Invalid native crop")
+            if x == 0 and y == 0 and (crop.width(), crop.height()) == (width, height):
+                return data
+            image = QImage(width, height, QImage.Format.Format_ARGB32_Premultiplied)
+            image.fill(0)
+            painter = QPainter(image)
+            painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_Source)
+            painter.drawImage(x, y, crop)
+            painter.end()
+            buffer = QBuffer()
+            buffer.open(QIODevice.OpenModeFlag.WriteOnly)
+            if not image.save(buffer, "PNG", 90):
+                raise RuntimeError("Could not encode compatibility frame")
+            full = bytes(buffer.data())
+            self.full_cache = (sequence, full)
+            return full
 
     @staticmethod
     def _reply(conn, status, content_type, body, method="GET", headers=""):

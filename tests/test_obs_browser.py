@@ -78,14 +78,42 @@ class BrowserTest(unittest.TestCase):
                        + chunk(b"IHDR", struct.pack(">IIBBBBB", 2, 1, 8, 6, 0, 0, 0))
                        + chunk(b"IDAT", zlib.compress(b"\0\xff\0\0\xff\0\0\0\0"))
                        + chunk(b"IEND", b""))
+                # The positioned endpoint intentionally sends no X-FTL
+                # headers, reproducing header-less CEF compatibility.
                 server.set_native(True)
-                server.publish_native(png, (4,3,1,1), time.monotonic())
+                def wait_pixel(x, y, expected):
+                    for _ in range(60):
+                        actual = page.evaluate(
+                            "([x,y]) => Array.from(document.querySelector('#native').getContext('2d').getImageData(x,y,1,1).data)",
+                            [x,y])
+                        if actual == expected:
+                            return
+                        page.wait_for_timeout(20)
+                    self.fail(f"Pixel at {(x,y)} did not reach {expected}: {actual}")
+                server.publish_native(png, (1280,720,60,90), time.monotonic())
                 page.wait_for_selector("#native:not([hidden])")
                 self.assertTrue(page.locator("#lyrics").is_hidden())
-                self.assertEqual(page.evaluate("Array.from(document.querySelector('#native').getContext('2d').getImageData(1,1,2,1).data)"),
-                                 [255, 0, 0, 255, 0, 0, 0, 0])
-                self.assertEqual(page.evaluate("document.querySelector('#native').width"), 4)
-                self.assertEqual(page.evaluate("document.querySelector('#native').height"), 3)
+                self.assertEqual(page.evaluate("document.querySelector('#native').width"), 1280)
+                self.assertEqual(page.evaluate("document.querySelector('#native').height"), 720)
+                wait_pixel(60,90,[255,0,0,255])
+                self.assertEqual(page.evaluate("document.querySelector('#native').getBoundingClientRect().width"), 1280)
+                # A following lyric on the other side must not be centred,
+                # stretched, or leave any remnants at the previous position.
+                server.publish_native(png, (1280,720,1100,230), time.monotonic())
+                wait_pixel(1100,230,[255,0,0,255])
+                wait_pixel(60,90,[0,0,0,0])
+                wait_pixel(640,360,[0,0,0,0])
+                # The old image-only protocol is deliberately full-size.
+                result = page.evaluate("""async () => {
+                    const image = await createImageBitmap(await (await fetch("frame")).blob());
+                    const c = document.createElement("canvas");
+                    c.width=image.width; c.height=image.height;
+                    const ctx=c.getContext("2d"); ctx.drawImage(image,0,0);
+                    image.close();
+                    return [c.width,c.height,...ctx.getImageData(1100,230,1,1).data,
+                            ...ctx.getImageData(640,360,1,1).data];
+                }""")
+                self.assertEqual(result,[1280,720,255,0,0,255,0,0,0,0])
                 server.clear_native()
                 page.wait_for_selector("#native", state="hidden")
                 frame[0] = obs.blank(settings)
