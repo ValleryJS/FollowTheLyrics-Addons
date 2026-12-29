@@ -123,6 +123,11 @@ class NativeTest(unittest.TestCase):
             self.assertFalse(w.exiting)
             self.assertIsNotNone(w.cur["place"].plan)
             display["edit_model"] = "original"
+            renderer.sync(display)
+            # Original starts an entrance tween when the layout is rebuilt.
+            for _ in range(10):
+                now[0] += .04
+                renderer.sync(display)
             render()
             self.assertIsNone(w.edit_model())
         finally:
