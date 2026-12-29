@@ -1,7 +1,7 @@
 # OBS Integration for FollowTheLyrics
 ![OBS Integration thumbnail](thumbnail.png)
 
-**Version 1.2.1 • FollowTheLyrics 2.2.0 • API v1**
+**Version 1.3.0 • FollowTheLyrics 2.2.0–2.3.0 • API v1**
 
 Display synchronized lyrics in OBS Studio without having to display or capture
 FollowTheLyrics' desktop overlay. The add-on runs entirely on the same computer.
@@ -29,9 +29,17 @@ not affect OBS. Use **Copy current FTL appearance** if you want to copy it again
 
 - Classic, Typewriter, Edit, or Legacy browser mode.
 - Column placement, word animation, colour, font and text scale.
-- Independent 3D side perspective and stacked words (Edit only). The original
-  native 3D effect tilts left/right placements, not centred lines; toggling it
-  does not move the current line.
+- Edit templates (FTL 2.3.0+): **Original**, **Block** (native animated word
+  blocks, moving camera and slices), and **Paper cutout** (native torn-paper
+  and handwriting effect).
+- Left, center or right template placement for Block and Paper cutout, using
+  the full selected OBS canvas. Block has its own optional album colours.
+- Independent 3D side perspective (Original and Block) and stacked words
+  (Original only). Original's native 3D effect tilts left/right placements,
+  not centred lines; toggling it does not move the current line.
+- Existing OBS profiles keep the Original template. Copy current FTL appearance
+  also copies the new template, its position and Block album colour preference.
+  On FTL 2.2.0, new templates are disabled and Original is used instead.
 - Beat pulse, word particles, translations, track card and title flash.
 - Dedicated output canvas: 720p, 1080p, 1440p or vertical 1080 × 1920.
 - 60 FPS target by default; 30 FPS for lower CPU load.
@@ -51,8 +59,7 @@ lyric history. It stops when the add-on is disabled.
 
 ## Compatibility
 
-Inspected against upstream FollowTheLyrics 2.2.0 and ValleryJS's 2.2.0 development
-fork. The add-on reads the existing FTL overlay's clock and lyric model on the Qt
+Supports the upstream FollowTheLyrics 2.2.0 and 2.3.0 native renderers. The add-on reads the existing FTL overlay's clock and lyric model on the Qt
 GUI thread, independent of the desktop overlay's visibility. This read-only
 adapter uses private core attributes because the public API v1 does not expose
 word timing or continuous playback position. It never patches the core. On an
@@ -63,7 +70,7 @@ tracks after enabling the add-on.
 Native mode paints the FTL draw routines directly onto an independent
 transparent raster, rather than a hidden desktop widget. The output is not
 affected by desktop DPI, monitor exclusions, other add-ons' HUD/style hooks or
-game suppression. Edit placements remain randomized. Native PNG frames are
+game suppression. Original Edit placements remain randomized; Block and Paper cutout use FTL's native template placement and rendering. Native PNG frames are
 cropped to their actual alpha bounds, transmitted only when fresh, inside a versioned frame envelope carrying their
 original canvas dimensions and absolute position. Older or cached browser clients
 receive full-size transparent PNGs so crops cannot be enlarged or centred.

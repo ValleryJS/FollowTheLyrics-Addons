@@ -1,4 +1,4 @@
-"""Integration with the actual FTL 2.2.0 renderer, not a mock of its painting."""
+"""Integration with actual FTL 2.2.0 and 2.3.0 rendering, not a painting mock."""
 import importlib.util
 import os
 import unittest
@@ -13,7 +13,7 @@ from urllib.request import urlopen
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 try:
     from PyQt6.QtWidgets import QApplication
-    from PyQt6.QtGui import QImage
+    from PyQt6.QtGui import QImage, QColor
     from followthelyrics.config import settings
     from followthelyrics.lyrics.model import Line
     from followthelyrics.overlay.window import Overlay
@@ -30,6 +30,111 @@ spec.loader.exec_module(obs)
 
 @unittest.skipUnless(QApplication, "Requires PyQt6 and FTL source")
 class NativeTest(unittest.TestCase):
+    def test_edit_templates_and_independent_placement(self):
+        app = QApplication.instance() or QApplication([])
+        now = [100.0]
+        source = Overlay(dict(settings.DEFAULTS, mode="edit", card=False,
+                              title_drop="never", particles=False, beat=False,
+                              font="Arial"),
+                         {"bureau": {}}, None, clock=lambda: now[0],
+                         rng=random.Random(3))
+        source.timer.stop()
+        source.top_timer.stop()
+        source.user_hidden = True
+        source.in_game = True
+        source.on_track(SimpleNamespace(key="templates", title="Example",
+                        artist="Example Artist", duration=90, position=0,
+                        playing=True, read_at=now[0]))
+        source.on_lyrics("templates", [
+            Line(0, "Example bright shining words",
+                 chars=[(i*.09, (i+1)*.09) for i in range(len("Example bright shining words"))], end=3.0),
+            Line(5, "Another example", end=9),
+        ])
+        source.accent = [QColor(255, 60, 40), QColor(60, 90, 255), QColor(255, 180, 60)]
+        renderer = obs.NativeRenderer(source, lambda *args: None)
+        display = obs.parse_display(dict(source.cfg, resolution="1280x720",
+                                         edit_model="block", edit_side="left"))
+        supported = obs.supports_edit_templates(source)
+        expected = os.environ.get("FTL_TEST_VERSION")
+        if expected in ("v2.2.0", "v2.3.0"):
+            self.assertEqual(supported, expected == "v2.3.0")
+        try:
+            def render():
+                renderer.sync(display)
+                img = renderer.image()
+                payload, geometry = renderer.encode_image(img)
+                self.assertTrue(payload, display)
+                self.assertEqual((img.width(), img.height()), (1280, 720))
+                self.assertEqual(img.pixelColor(0, 0).alpha(), 0)
+                return img, geometry
+
+            for _ in range(70):
+                now[0] += .04
+                renderer.sync(display)
+            if not supported:
+                render()
+                self.assertEqual(renderer.widget.cfg["edit_model"], "original")
+                self.assertEqual(display["edit_model"], "block")
+                return
+
+            images = []
+            w = renderer.widget
+            for template in ("block", "paper"):
+                display["edit_model"] = template
+                centers, crops = [], []
+                for side in ("left", "center", "right"):
+                    display["edit_side"] = side
+                    img, geom = render()
+                    place = w.cur["place"]
+                    self.assertIsNotNone(place.plan)
+                    self.assertEqual(w.cfg["edit_model"], template)
+                    self.assertEqual(w.cfg["edit_side"], side)
+                    centers.append(place.ax)
+                    crops.append(geom)
+                self.assertLess(centers[0], centers[1])
+                self.assertLess(centers[1], centers[2])
+                self.assertEqual(centers[1], 640)
+                self.assertNotEqual(crops[0], crops[2])
+                images.append(img)
+                self.assertTrue(source.user_hidden)
+                self.assertTrue(source.in_game)
+                self.assertNotEqual(source.cfg.get("edit_model"), template)
+            self.assertNotEqual(images[0], images[1])
+
+            display.update(edit_model="block", edit_side="left", block_album=False)
+            flat, _ = render()
+            plan = w.cur["place"].plan
+            display["block_album"] = True
+            album, _ = render()
+            self.assertIs(w.cur["place"].plan, plan)
+            self.assertNotEqual(flat, album)
+            self.assertFalse(source.cfg["block_album"])
+            display["tilt"] = not display["tilt"]
+            tilted, _ = render()
+            self.assertIs(w.cur["place"].plan, plan)
+            self.assertNotEqual(album, tilted)
+
+            now[0] += 3.4
+            render()
+            self.assertEqual(w.cur["idx"], 1)
+            display["edit_model"] = "paper"
+            render()
+            self.assertEqual(w.cur["idx"], 1)
+            self.assertFalse(w.exiting)
+            self.assertIsNotNone(w.cur["place"].plan)
+            display["edit_model"] = "original"
+            renderer.sync(display)
+            # Original starts an entrance tween when the layout is rebuilt.
+            for _ in range(10):
+                now[0] += .04
+                renderer.sync(display)
+            render()
+            self.assertIsNone(w.edit_model())
+        finally:
+            renderer.close()
+            source.deleteLater()
+            app.processEvents()
+
     def test_native_modes_while_desktop_hidden(self):
         app = QApplication.instance() or QApplication([])
         now = [100.0]
