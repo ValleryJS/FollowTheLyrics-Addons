@@ -56,8 +56,8 @@ class NativeTest(unittest.TestCase):
                                          edit_model="block", edit_side="left"))
         supported = obs.supports_edit_templates(source)
         expected = os.environ.get("FTL_TEST_VERSION")
-        if expected in ("v2.2.0", "v2.3.0"):
-            self.assertEqual(supported, expected == "v2.3.0")
+        if expected in ("v2.2.0", "v2.3.0", "v2.3.1"):
+            self.assertEqual(supported, expected != "v2.2.0")
         try:
             def render():
                 renderer.sync(display)
@@ -100,6 +100,21 @@ class NativeTest(unittest.TestCase):
                 self.assertTrue(source.in_game)
                 self.assertNotEqual(source.cfg.get("edit_model"), template)
             self.assertNotEqual(images[0], images[1])
+
+            # A different size for each template must rebuild only the OBS plan.
+            for template in ("block", "paper"):
+                key = obs.MODEL_SCALES[template]
+                display.update(edit_model=template, edit_side="center")
+                render()
+                old_plan = w.cur["place"].plan
+                old_width = w.cur["place"].rect.width()
+                display[key] = .45
+                render()
+                self.assertIsNot(w.cur["place"].plan, old_plan)
+                self.assertLess(w.cur["place"].rect.width(), old_width)
+                self.assertEqual(w.cfg[key], .45)
+                self.assertEqual(source.cfg.get(key, 1.0), 1.0)
+                display[key] = 1.0
 
             display.update(edit_model="block", edit_side="left", block_album=False)
             flat, _ = render()

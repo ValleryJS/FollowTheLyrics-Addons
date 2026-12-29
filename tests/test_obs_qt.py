@@ -11,9 +11,22 @@ import json
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 try:
-    from PyQt6.QtWidgets import QApplication, QWidget, QPushButton, QLineEdit, QComboBox, QCheckBox
+    from PyQt6.QtWidgets import (QApplication, QWidget, QPushButton, QLineEdit, QComboBox,
+                                 QAbstractButton, QSlider, QListWidget, QScrollArea)
+    from PyQt6.QtCore import Qt
+    from PyQt6.QtTest import QTest
 except ImportError:
     QApplication = None
+
+if QApplication:
+    try:
+        from followthelyrics.ui import widgets as ftl_widgets
+        from followthelyrics.ui.panel import Card, button
+        HOST_UI = SimpleNamespace(Card=Card, button=button, widgets=ftl_widgets)
+    except ImportError:
+        if os.environ.get("FTL_NATIVE_TEST") == "1":
+            raise
+        HOST_UI = None
 
 ROOT = Path(__file__).resolve().parents[1] / "addons" / "obs-integration"
 spec = importlib.util.spec_from_file_location("obs_qt_addon", ROOT / "addon.py")
@@ -64,53 +77,103 @@ class QtLifecycleTest(unittest.TestCase):
             obs.service.tick()
             self.assertIs(obs.service.overlay, overlay)
             self.assertIsNotNone(obs.service.server, obs.service.error)
-            widgets = obs.tab_widgets(None)
-            root = widgets[0]
+            root = obs.tab_widgets(HOST_UI)[0]
+            scroll = QScrollArea()
+            scroll.setWidgetResizable(True)
+            scroll.setWidget(root)
+            scroll.resize(850, 660)
+            scroll.show()
+            app.processEvents()
+            self.assertEqual(root.findChildren(QComboBox), [])
+            self.assertEqual(scroll.horizontalScrollBar().maximum(), 0)
             line = root.findChild(QLineEdit, "obs_url")
-            mode = root.findChild(QComboBox, "obs_mode")
-            tilt = root.findChild(QCheckBox, "obs_tilt")
-            mode.setCurrentIndex(mode.findData("edit"))
+            tilt = root.findChild(QAbstractButton, "obs_tilt")
+            block_album = root.findChild(QAbstractButton, "obs_block_album")
+            stack = root.findChild(QAbstractButton, "obs_stack")
+            legacy = root.findChild(QAbstractButton, "obs_legacy")
+            scale = root.findChild(QSlider, "obs_scale")
+            side = root.findChild(QWidget, "obs_position")
+
+            def card(key, value):
+                return root.findChild(QAbstractButton, f"obs_{key}_{value}")
+
+            def segment(key, value):
+                widget = root.findChild(QWidget, "obs_" + key)
+                if hasattr(widget, "seg_rect"):
+                    pos = widget.seg_rect(widget.keys.index(value)).center().toPoint()
+                    QTest.mouseClick(widget, Qt.MouseButton.LeftButton, pos=pos)
+                else:
+                    widget.buttons[value].click()
+                app.processEvents()
+
+            if HOST_UI:
+                self.assertIsInstance(card("mode", "classic"), ftl_widgets.ModeCard)
+                self.assertIsInstance(card("color", "album"), ftl_widgets.ColorCard)
+                self.assertIsInstance(tilt, ftl_widgets.Toggle)
+                self.assertIsInstance(side, ftl_widgets.Segmented)
+                self.assertIsInstance(root.findChild(QWidget, "obs_section_mode"), Card)
+
+            card("mode", "edit").click()
             tilt.setChecked(False)
             self.assertFalse(obs.service.display["tilt"])
-            mode.setCurrentIndex(mode.findData("classic"))
-            self.assertFalse(tilt.isEnabled())
-            mode.setCurrentIndex(mode.findData("edit"))
-            self.assertTrue(tilt.isEnabled())
+            card("mode", "classic").click()
+            self.assertTrue(tilt.isHidden() or not tilt.isVisible())
+            self.assertTrue(card("mode", "classic").isChecked())
+            card("mode", "edit").click()
+            self.assertTrue(tilt.isVisible())
             self.assertFalse(tilt.isChecked())
-            template = root.findChild(QComboBox, "obs_edit_model")
-            side = root.findChild(QComboBox, "obs_edit_side")
-            block_album = root.findChild(QCheckBox, "obs_block_album")
-            stack = root.findChild(QCheckBox, "obs_stack")
-            self.assertFalse(template.isEnabled())  # Older host
-            self.assertFalse(side.isEnabled())
-            # The tab recognises the 2.3 native renderer's capabilities.
+            self.assertFalse(card("edit_model", "block").isEnabled())  # Older host
+            # The tab recognises 2.3's real native renderer capability.
             overlay.edit_model = lambda: None
             overlay.draw_model = lambda *args: None
-            obs.service.set_display({"mode": "classic"})
-            mode.setCurrentIndex(mode.findData("classic"))
-            mode.setCurrentIndex(mode.findData("edit"))
-            self.assertTrue(template.isEnabled())
-            template.setCurrentIndex(template.findData("block"))
-            self.assertTrue(side.isEnabled())
-            self.assertTrue(block_album.isEnabled())
-            self.assertTrue(tilt.isEnabled())
-            self.assertFalse(stack.isEnabled())
-            side.setCurrentIndex(side.findData("left"))
+            card("mode", "classic").click()
+            card("mode", "edit").click()
+            self.assertTrue(card("edit_model", "block").isEnabled())
+            self.assertTrue(card("edit_model", "block").isVisible())
+            card("edit_model", "block").click()
+            self.assertTrue(side.isVisible())
+            self.assertTrue(block_album.isVisible())
+            self.assertTrue(tilt.isVisible())
+            self.assertFalse(stack.isVisible())
+            self.assertEqual(scale.minimum(), 30)
+            scale.setValue(45)
+            self.assertEqual(obs.service.display["block_scale"], .45)
+            self.assertEqual(obs.service.display["scale"], 1.0)
+            segment("position", "left")
             block_album.setChecked(True)
-            template.setCurrentIndex(template.findData("paper"))
-            self.assertFalse(tilt.isEnabled())
-            self.assertFalse(block_album.isEnabled())
+            card("edit_model", "paper").click()
+            self.assertFalse(tilt.isVisible())
+            self.assertFalse(block_album.isVisible())
             self.assertEqual(obs.service.display["edit_side"], "left")
             self.assertTrue(obs.service.display["block_album"])
-            template.setCurrentIndex(template.findData("original"))
-            self.assertTrue(tilt.isEnabled())
-            self.assertTrue(stack.isEnabled())
-            self.assertFalse(side.isEnabled())
-            fps = root.findChild(QComboBox, "obs_fps")
-            fps.setCurrentIndex(fps.findData(30))
+            scale.setValue(60)
+            self.assertEqual(obs.service.display["paper_scale"], .6)
+            card("edit_model", "block").click()
+            self.assertEqual(scale.value(), 45)
+            card("edit_model", "original").click()
+            self.assertTrue(tilt.isVisible())
+            self.assertTrue(stack.isVisible())
+            self.assertFalse(side.isVisible())
+            self.assertEqual(scale.minimum(), 70)
+            self.assertEqual(scale.value(), 100)
+            legacy.click()
+            self.assertEqual(obs.service.display["mode"], "legacy")
+            self.assertFalse(card("mode", "edit").isChecked())
+            legacy.click()
+            self.assertEqual(obs.service.display["mode"], "edit")
+            self.assertTrue(card("mode", "edit").isChecked())
+            segment("resolution", "1080x1920")
+            self.assertEqual(obs.service.display["resolution"], "1080x1920")
+            segment("fps", "30")
             self.assertEqual(obs.timer.interval(), 33)
+            card("color", "white").click()
+            self.assertEqual(obs.service.display["color"], "white")
+            font_list = root.findChild(QListWidget, "obs_font")
+            self.assertGreater(font_list.count(), 0)
             saved = json.loads((Path(folder)/"obs-display.json").read_text())
             self.assertEqual(saved["fps"], 30)
+            self.assertEqual(saved["block_scale"], .45)
+            self.assertEqual(saved["paper_scale"], .6)
             self.assertFalse(saved["tilt"])
             self.assertEqual(line.text(), obs.service.server.url)
             hide = next(button for button in root.findChildren(QPushButton)
@@ -131,7 +194,8 @@ class QtLifecycleTest(unittest.TestCase):
             with self.assertRaises(OSError):
                 with socket.create_connection(("127.0.0.1", port), timeout=.5):
                     pass
-            root.deleteLater()
+            scroll.close()
+            scroll.deleteLater()
         panel.deleteLater()
         overlay.deleteLater()
         app.processEvents()
