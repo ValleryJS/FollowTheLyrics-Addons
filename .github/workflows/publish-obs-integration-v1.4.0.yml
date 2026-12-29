@@ -1,0 +1,69 @@
+name: Publish OBS Integration 1.4.0
+on:
+  push:
+    branches:
+      - release-obs-integration-v1.4.0
+    paths:
+      - .github/workflows/publish-obs-integration-v1.4.0.yml
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      RELEASE_TAG: obs-integration-v1.4.0
+      RELEASE_COMMIT: 4a42aee51c9cf32eaba674861229b80fca51197a
+      RELEASE_ZIP: obs-integration-1.4.0.zip
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.RELEASE_COMMIT }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate source and manifest
+        run: |
+          test "$(git rev-parse HEAD)" = "$RELEASE_COMMIT"
+          python -m unittest discover -s tests -p test_obs_integration.py -v
+          python -c 'import json; m=json.load(open("addons/obs-integration/manifest.json")); assert m["id"] == "obs-integration" and m["version"] == "1.4.0"'
+      - name: Build and verify installation archive
+        run: |
+          python tools/package_addon.py obs-integration
+          python -m zipfile -t "dist/$RELEASE_ZIP"
+          (cd dist && sha256sum "$RELEASE_ZIP" > "$RELEASE_ZIP.sha256")
+      - name: Publish the stable release with the ZIP
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release already exists; refusing to overwrite its assets."
+            exit 1
+          fi
+          cat > /tmp/obs-release-notes.md <<'NOTES'
+          ## OBS Integration 1.4.0
+
+          Redesigned OBS tab using FollowTheLyrics' own UI components.
+
+          - Native animated mode and Edit template cards with live hover previews.
+          - Theme-aware colour cards, segmented placement/canvas/FPS controls, native toggles, text-size slider and searchable fonts.
+          - Conditional settings: only show options relevant to the selected mode or template.
+          - Updated for FTL 2.3.1: independent Block and Paper cutout sizes from 30% to 160%; older OBS profiles migrate their shared size.
+          - Retains independent stream-only styling, sync offset, transparency and positioned low-latency frame protocol.
+
+          **Compatibility:** FollowTheLyrics 2.2.0, 2.3.0 and 2.3.1. Automated native renderer, Qt UI, Chromium transport and ZIP checks run on Windows and Linux. A manual OBS Studio client check is still recommended.
+
+          ### Installation
+          Update the add-on ZIP and reopen FTL's OBS tab. Existing settings and Browser Source URL are preserved. For Block or Paper cutout, choose Edit, then select the template card. The thumbnail is unchanged.
+
+          [Documentation and settings](https://github.com/ValleryJS/FollowTheLyrics-Addons/tree/main/addons/obs-integration)
+          NOTES
+          gh release create "$RELEASE_TAG" "dist/$RELEASE_ZIP" "dist/$RELEASE_ZIP.sha256" \
+            --repo "$GITHUB_REPOSITORY" --target "$RELEASE_COMMIT" --title "OBS Integration v1.4.0" \
+            --notes-file /tmp/obs-release-notes.md --latest=false
+      - name: Verify published release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json url,isDraft,isPrerelease,assets
