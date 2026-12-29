@@ -71,7 +71,7 @@ class FrameTests(unittest.TestCase):
     def test_release_metadata(self):
         manifest = json.loads((ROOT / "manifest.json").read_text(encoding="utf-8"))
         self.assertEqual(manifest["id"], "obs-integration")
-        self.assertEqual(manifest["version"], "1.3.0")
+        self.assertEqual(manifest["version"], "1.4.0")
         self.assertEqual(manifest["api_version"], 1)
         self.assertTrue((ROOT / manifest["entry"]).is_file())
         self.assertLessEqual(len(manifest["listing"]["tags"]), 8)
@@ -119,6 +119,16 @@ class FrameTests(unittest.TestCase):
                 self.assertEqual(obs.effective_edit_model(restored, None), "original")
                 new_host = SimpleNamespace(edit_model=lambda: None, draw_model=lambda: None)
                 self.assertEqual(obs.effective_edit_model(restored, new_host), template)
+
+    def test_independent_template_sizes_migrate_and_copy(self):
+        old = obs.parse_display({"scale": 1.4})
+        self.assertEqual((old["scale"], old["block_scale"], old["paper_scale"]), (1.4, 1.4, 1.4))
+        profile = obs.parse_display(dict(old, block_scale=.1, paper_scale=.55))
+        self.assertEqual((profile["scale"], profile["block_scale"], profile["paper_scale"]), (1.4, .3, .55))
+        older = obs.desktop_appearance({"scale": .85, "mode": "edit"})
+        self.assertEqual((older["block_scale"], older["paper_scale"]), (.85, .85))
+        latest = obs.desktop_appearance({"scale": .85, "block_scale": .45, "paper_scale": .6})
+        self.assertEqual((latest["scale"], latest["block_scale"], latest["paper_scale"]), (.85, .45, .6))
 
     def test_legacy_migration(self):
         with tempfile.TemporaryDirectory() as folder:

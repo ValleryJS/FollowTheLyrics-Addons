@@ -69,10 +69,12 @@ DISPLAY_DEFAULTS = {
     "font": "Segoe UI Variable Display", "scale": 1.0, "color": "album",
     "tilt": True, "stack": True, "particles": True, "beat": True,
     "edit_model": "original", "edit_side": "right", "block_album": False,
+    "block_scale": 1.0, "paper_scale": 1.0,
     "translation": False, "card": True, "title_drop": "always",
     "resolution": "1920x1080", "fps": 60, "offset_ms": 0,
 }
 EDIT_TEMPLATES = {"original": "Original", "block": "Block", "paper": "Paper cutout"}
+MODEL_SCALES = {"block": "block_scale", "paper": "paper_scale"}
 RESOLUTIONS = {"1280x720": (1280, 720), "1920x1080": (1920, 1080),
                "2560x1440": (2560, 1440), "1080x1920": (1080, 1920)}
 
@@ -96,6 +98,8 @@ def parse_display(raw):
         values[key] = raw.get(key, values[key]) is True
     values["font"] = str(raw.get("font", values["font"]))[:120].strip() or values["font"]
     values["scale"] = number(raw.get("scale"), 1.0, .7, 1.6)
+    for key in MODEL_SCALES.values():
+        values[key] = number(raw.get(key, values["scale"]), values["scale"], .3, 1.6)
     values["fps"] = int(choice(raw.get("fps"), (30, 60), 60))
     values["offset_ms"] = int(number(raw.get("offset_ms"), 0, -10000, 10000))
     return values
@@ -109,6 +113,22 @@ def supports_edit_templates(overlay):
 
 def effective_edit_model(display, overlay):
     return display["edit_model"] if supports_edit_templates(overlay) else "original"
+
+
+def display_size_key(display, overlay):
+    if display["mode"] == "edit":
+        return MODEL_SCALES.get(effective_edit_model(display, overlay), "scale")
+    return "scale"
+
+
+def desktop_appearance(cfg):
+    values = {k: cfg[k] for k in DISPLAY_DEFAULTS
+              if k in cfg and k not in ("resolution", "fps", "offset_ms")}
+    # Older hosts had a single size setting, so copy it into both model sizes.
+    if "scale" in cfg:
+        for key in MODEL_SCALES.values():
+            values.setdefault(key, cfg["scale"])
+    return values
 
 
 def load_display(folder, legacy):
@@ -584,13 +604,17 @@ class NativeRenderer:
         cfg = {key: display[key] for key in DISPLAY_DEFAULTS
                if key not in ("resolution", "fps", "offset_ms")}
         cfg["edit_model"] = effective_edit_model(display, s)
+        size_key = display_size_key(display, s)
+        # 2.3.0 models read the shared scale; 2.3.1 reads block_scale/paper_scale.
+        if size_key != "scale" and size_key not in s.cfg:
+            cfg["scale"] = cfg[size_key]
         cfg["offset"] = float(s.cfg.get("offset", 0)) + display["offset_ms"] / 1000
         size = RESOLUTIONS[display["resolution"]]
         track_key = s.track_key if s.track is not None else None
         translation = tuple(line.translation for line in s.lines) if cfg["translation"] else ()
         layout = (track_key, s.state, size, cfg["mode"], cfg["position"],
                   cfg["font"], cfg["scale"], cfg["stack"], cfg["translation"], translation,
-                  cfg["edit_model"], cfg["edit_side"])
+                  cfg["edit_model"], cfg["edit_side"], cfg[size_key])
         signature = (layout, cfg, display["fps"])
         changed = self.signature != signature or self.lines is not s.lines
         relayout = self.layout_signature != layout or self.lines is not s.lines
@@ -797,8 +821,7 @@ class Integration:
     def copy_desktop(self):
         if self.overlay is None or not hasattr(self.overlay, "cfg"):
             return
-        self.set_display({k: self.overlay.cfg[k] for k in DISPLAY_DEFAULTS
-                          if k in self.overlay.cfg and k not in ("resolution", "fps", "offset_ms")})
+        self.set_display(desktop_appearance(self.overlay.cfg))
 
     def tick(self):
         if not self.server:
@@ -826,10 +849,7 @@ class Integration:
         if self.first_display and self.overlay is not None and hasattr(self.overlay, "cfg"):
             try:
                 if self.display["mode"] != "legacy":
-                    self.display = parse_display(dict(self.display, **{
-                        k: self.overlay.cfg[k] for k in DISPLAY_DEFAULTS
-                        if k in self.overlay.cfg and k not in ("resolution", "fps", "offset_ms")
-                    }))
+                    self.display = parse_display(dict(self.display, **desktop_appearance(self.overlay.cfg)))
                 save_display(self.api.data_dir, self.display)
                 self.first_display = False
             except OSError as exc:
@@ -906,165 +926,426 @@ def on_settings_changed(settings):
 
 
 def tab_widgets(ui):
-    from PyQt6.QtCore import QTimer, QUrl, QSignalBlocker
-    from PyQt6.QtGui import QDesktopServices
+    from PyQt6.QtCore import QTimer, QUrl, Qt, QSignalBlocker, pyqtSignal
+    from PyQt6.QtGui import QDesktopServices, QColor, QFontDatabase
     from PyQt6.QtWidgets import (QApplication, QWidget, QLabel, QLineEdit,
-                                 QVBoxLayout, QHBoxLayout, QPushButton, QComboBox, QCheckBox,
-                                 QFormLayout, QGroupBox, QSpinBox)
+                                 QVBoxLayout, QHBoxLayout, QPushButton, QButtonGroup,
+                                 QFrame, QSlider, QSpinBox, QListWidget, QListWidgetItem)
+
+    # FTL provides these theme-aware components through its addon UI API.
+    # A small Qt fallback keeps the controls usable if an older/forked host omits them.
+    class BasicCard(QFrame):
+        def __init__(self, title=None, hint=None):
+            super().__init__()
+            self.setProperty("role", "card")
+            self.lay = QVBoxLayout(self)
+            self.lay.setContentsMargins(24, 22, 24, 22)
+            self.lay.setSpacing(14)
+            if title:
+                label = QLabel(title)
+                label.setProperty("role", "cardtitle")
+                self.lay.addWidget(label)
+            if hint:
+                label = QLabel(hint)
+                label.setProperty("role", "hint")
+                label.setWordWrap(True)
+                self.lay.addWidget(label)
+
+        def add_row(self, label, widget, hint=None):
+            row = QWidget()
+            line = QHBoxLayout(row)
+            line.setContentsMargins(0, 0, 0, 0)
+            labels = QVBoxLayout()
+            labels.addWidget(QLabel(label))
+            if hint:
+                tip = QLabel(hint)
+                tip.setProperty("role", "hint")
+                tip.setWordWrap(True)
+                labels.addWidget(tip)
+            line.addLayout(labels, 1)
+            line.addWidget(widget)
+            self.lay.addWidget(row)
+            return row
+
+    class BasicSegment(QWidget):
+        changed = pyqtSignal(str)
+
+        def __init__(self, options):
+            super().__init__()
+            self.keys = list(options)
+            self.labels = list(options.values())
+            self.buttons = {}
+            row = QHBoxLayout(self)
+            row.setContentsMargins(0, 0, 0, 0)
+            row.setSpacing(4)
+            self.group = QButtonGroup(self)
+            for key, label in options.items():
+                b = QPushButton(label)
+                b.setCheckable(True)
+                self.group.addButton(b)
+                self.buttons[key] = b
+                b.clicked.connect(lambda _, k=key: self.changed.emit(k))
+                row.addWidget(b)
+            self.set_value(self.keys[0])
+
+        def set_value(self, key):
+            if key in self.buttons:
+                self.buttons[key].setChecked(True)
+
+    def basic_button(label, role="ghost"):
+        b = QPushButton(label)
+        b.setProperty("role", role)
+        return b
+
+    def basic_toggle():
+        b = QPushButton("Off")
+        b.setCheckable(True)
+        b.toggled.connect(lambda on: b.setText("On" if on else "Off"))
+        return b
+
+    toolkit = getattr(ui, "widgets", None)
+    card_type = getattr(ui, "Card", BasicCard)
+    button = getattr(ui, "button", basic_button)
+    segment_type = getattr(toolkit, "Segmented", BasicSegment)
+    toggle_type = getattr(toolkit, "Toggle", basic_toggle)
+    mode_type = getattr(toolkit, "ModeCard", None)
+    color_type = getattr(toolkit, "ColorCard", None)
+
     root = QWidget()
+    root.setObjectName("obs_tab")
     layout = QVBoxLayout(root)
     layout.setContentsMargins(0, 0, 0, 0)
-    title = QLabel("OBS Browser Source")
-    title.setStyleSheet("font-size: 19px; font-weight: bold;")
-    layout.addWidget(title)
-    status = QLabel()
-    status.setWordWrap(True)
-    layout.addWidget(status)
+    layout.setSpacing(14)
+    controls, rows, card_groups = {}, {}, {}
+    syncing = False
+    last_native = "edit"
+    loaded = None
+
+    def section(name, title, hint=None):
+        card = card_type(title, hint)
+        card.setObjectName("obs_section_" + name)
+        layout.addWidget(card)
+        return card
+
+    def hint_label(text=""):
+        label = QLabel(text)
+        label.setProperty("role", "hint")
+        label.setWordWrap(True)
+        return label
+
+    def add_row(card, key, title, widget, hint=None):
+        # Record the separator as well so conditional rows do not leave stray lines.
+        before = card.lay.count()
+        row = card.add_row(title, widget, hint)
+        added = [card.lay.itemAt(i).widget() for i in range(before, card.lay.count())]
+        rows[key] = [w for w in added if w is not None]
+        return row
+
+    def show_row(key, visible):
+        for widget in rows.get(key, []):
+            widget.setVisible(visible)
+
+    def save(key, value):
+        if syncing or not service:
+            return
+        try:
+            if service.display.get(key) != value:
+                service.set_display({key: value})
+            feedback.setText("")
+        except (OSError, ValueError) as exc:
+            feedback.setText(f"Could not save setting: {exc}")
+        update_controls()
+
+    def segment(card, key, title, options, hint=None, handler=None):
+        control = segment_type(options)
+        control.setObjectName("obs_" + key)
+        control.setAccessibleName(title)
+        controls[key] = control
+        control.changed.connect(handler or (lambda value: save(key, value)))
+        add_row(card, key, title, control, hint)
+        return control
+
+    def toggle(card, key, title, hint=None, handler=None):
+        control = toggle_type()
+        control.setObjectName("obs_" + key)
+        control.setAccessibleName(title)
+        controls[key] = control
+        control.toggled.connect(handler or (lambda value: save(key, value)))
+        add_row(card, key, title, control, hint)
+        return control
+
+    def choices(card, key, options, build):
+        row = QHBoxLayout()
+        row.setSpacing(12)
+        group = QButtonGroup(root)
+        card_groups[key] = (group, {})
+        for value, title, desc in options:
+            control = build(value, title, desc)
+            control.setObjectName(f"obs_{key}_{value}")
+            control.setAccessibleName(title)
+            control.setAccessibleDescription(desc)
+            control.setCheckable(True)
+            group.addButton(control)
+            control.clicked.connect(lambda _=False, k=value: save(key, k))
+            card_groups[key][1][value] = control
+            row.addWidget(control, 1)
+        card.lay.addLayout(row)
+
+    def mode_card(key, title, desc):
+        if mode_type is not None:
+            # FTL 2.2 has the mode cards, but not the newer template previews.
+            return mode_type(key, title, desc)
+        b = button(title + "\n" + desc)
+        b.setMinimumHeight(100)
+        return b
+
+    def album_colors():
+        palette = getattr(getattr(service, "overlay", None), "accent", None)
+        return palette[:3] if palette else [QColor("#f4f4f2")]
+
+    def color_card(key, title, desc):
+        if color_type is not None:
+            return color_type(key, title, desc, album_colors if key == "album"
+                              else lambda: [QColor("white")])
+        return button(title)
+
+    connection = section("source", "OBS Browser Source",
+                         "Stream lyrics without showing them on your gameplay screen.")
+    status = hint_label()
+    status.setObjectName("obs_status")
+    connection.lay.addWidget(status)
     url = QLineEdit()
     url.setReadOnly(True)
     url.setObjectName("obs_url")
-    layout.addWidget(url)
-    buttons = QHBoxLayout()
-    copy = QPushButton("Copy URL")
-    preview = QPushButton("Open preview")
-    retry = QPushButton("Retry server")
-    for button in (copy, preview, retry):
-        buttons.addWidget(button)
-    layout.addLayout(buttons)
+    url.setAccessibleName("OBS Browser Source URL")
+    connection.lay.addWidget(url)
+    actions = QHBoxLayout()
+    actions.setSpacing(10)
+    copy = button("Copy URL", "main")
+    preview = button("Open preview")
+    hide = button("Hide desktop lyrics")
+    retry = button("Retry server")
+    for action in (copy, preview, hide, retry):
+        actions.addWidget(action)
+    actions.addStretch(1)
+    connection.lay.addLayout(actions)
+    guide = hint_label()
+    connection.lay.addWidget(guide)
+    feedback = hint_label()
+    connection.lay.addWidget(feedback)
     copy.clicked.connect(lambda: QApplication.clipboard().setText(url.text()))
     preview.clicked.connect(lambda: QDesktopServices.openUrl(QUrl(url.text())))
     retry.clicked.connect(lambda: service.start() if service and not service.server else None)
-    hide = QPushButton("Hide desktop lyrics")
-    layout.addWidget(hide)
-    guide = QLabel("Add a Browser source in OBS, paste the URL and match its width and height "
-                   "to the selected output below. Set the Browser source FPS to 60 for smoother "
-                   "animation. Keep the URL private. Desktop visibility is independent.")
-    guide.setWordWrap(True)
-    layout.addWidget(guide)
 
-    appearance = QGroupBox("OBS Display")
-    form = QFormLayout(appearance)
-    controls = {}
-    loaded = None
-    feedback = QLabel()
-    feedback.setWordWrap(True)
+    modes = section("mode", "Display mode", "Hover over a card to preview the animation.")
+    choices(modes, "mode", (
+        ("classic", "Classic", "Lyrics in a steady column."),
+        ("typewriter", "Typewriter", "Words appear as they are sung."),
+        ("edit", "Edit", "Dynamic lyrics across the screen."),
+    ), mode_card)
 
-    def save(key, value):
+    def legacy_changed(on):
+        save("mode", "legacy" if on else last_native)
+
+    toggle(modes, "legacy", "Legacy browser mode",
+           "Use the older HTML renderer instead of FTL’s native effects.", legacy_changed)
+    copy_style = button("Copy current FTL appearance")
+    copy_style.setObjectName("obs_copy_appearance")
+    modes.lay.addWidget(copy_style)
+
+    def copy_appearance():
         if service:
             try:
-                service.set_display({key: value})
+                service.copy_desktop()
                 feedback.setText("")
-                update_controls()
             except (OSError, ValueError) as exc:
                 feedback.setText(f"Could not save setting: {exc}")
+            update_controls()
 
-    def combo(key, label, options):
-        control = QComboBox()
-        control.setObjectName("obs_" + key)
-        for value, title in options:
-            control.addItem(title, value)
-        controls[key] = control
-        form.addRow(label, control)
-        control.currentIndexChanged.connect(lambda _: save(key, control.currentData()))
-        return control
+    copy_style.clicked.connect(copy_appearance)
 
-    def check(key, label):
-        control = QCheckBox(label)
-        control.setObjectName("obs_" + key)
-        controls[key] = control
-        form.addRow(control)
-        control.toggled.connect(lambda value: save(key, value))
-        return control
+    templates = section("templates", "Edit template")
+    template_hint = hint_label("Original is available. Block and Paper cutout require FTL 2.3.0 or later.")
+    templates.lay.addWidget(template_hint)
+    choices(templates, "edit_model", (
+        ("original", "Original", "Glowing lyrics and 3D perspective."),
+        ("block", "Block", "Punchy word blocks and a moving camera."),
+        ("paper", "Paper cutout", "Handwritten words on torn paper."),
+    ), mode_card)
+    toggle(templates, "block_album", "Album colours",
+           "Bold words in Block take colours from the album cover.")
 
-    combo("mode", "Display mode", [("classic", "Classic"), ("typewriter", "Typewriter"),
-                                  ("edit", "Edit"), ("legacy", "Legacy browser")])
-    combo("edit_model", "Edit template", list(EDIT_TEMPLATES.items()))
-    template_hint = QLabel("Block and Paper cutout require FTL 2.3.0 or later.")
-    template_hint.setWordWrap(True)
-    form.addRow(template_hint)
-    combo("edit_side", "Template position", [("left", "Left"), ("center", "Center"), ("right", "Right")])
-    check("block_album", "Use album colours for Block")
-    combo("position", "Column position", [("left", "Left"), ("center", "Center"), ("right", "Right")])
-    combo("style", "Word animation", [("kinetic", "Kinetic"), ("karaoke", "Karaoke"), ("simple", "Simple")])
-    combo("color", "Colours", [("album", "Album colours"), ("white", "Glowing white")])
-    font = QLineEdit()
-    font.setObjectName("obs_font")
-    controls["font"] = font
-    form.addRow("Font family", font)
-    font.editingFinished.connect(lambda: save("font", font.text()))
-    scale = QSpinBox()
+    placement = section("placement", "Placement and size")
+    positions = {"left": "Left", "center": "Center", "right": "Right"}
+
+    def change_position(value):
+        if service:
+            key = "edit_side" if display_size_key(service.display, service.overlay) != "scale" else "position"
+            save(key, value)
+
+    segment(placement, "position", "Position", positions, handler=change_position)
+    original_hint = hint_label("Original Edit places lyrics dynamically across the OBS canvas.")
+    placement.lay.addWidget(original_hint)
+    scale = QSlider(Qt.Orientation.Horizontal)
     scale.setObjectName("obs_scale")
+    scale.setAccessibleName("Text size")
     scale.setRange(70, 160)
     scale.setSingleStep(5)
-    scale.setSuffix("%")
-    controls["scale"] = scale
-    form.addRow("Text size", scale)
-    scale.editingFinished.connect(lambda: save("scale", scale.value()/100))
-    check("tilt", "3D side perspective (Original / Block)")
-    check("stack", "Stack words (Original)")
-    check("beat", "Beat pulse")
-    check("particles", "Word particles")
-    check("translation", "Translations, when available")
-    check("card", "Track card")
-    combo("title_drop", "Title flash", [("always", "On"), ("never", "Off")])
-    copy_style = QPushButton("Copy current FTL appearance")
-    form.addRow(copy_style)
-    copy_style.clicked.connect(lambda: (service.copy_desktop(), update_controls()) if service else None)
-    layout.addWidget(appearance)
+    scale.setPageStep(10)
+    scale.setFixedWidth(220)
+    scale_label = QLabel("100 %")
+    scale_label.setProperty("role", "value")
+    scale_label.setFixedWidth(54)
+    scale_label.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+    size_box = QWidget()
+    size_row = QHBoxLayout(size_box)
+    size_row.setContentsMargins(0, 0, 0, 0)
+    size_row.addWidget(scale)
+    size_row.addWidget(scale_label)
+    add_row(placement, "scale", "Text size", size_box)
 
-    output = QGroupBox("OBS Output")
-    form = QFormLayout(output)
-    combo("resolution", "Canvas", [(key, key.replace("x", " × ")) for key in RESOLUTIONS])
-    combo("fps", "Frame rate target", [(60, "60 FPS (smooth)"), (30, "30 FPS (lower CPU)")])
+    def size_changed(value):
+        scale_label.setText(f"{value} %")
+        if service and not syncing and not scale.isSliderDown():
+            save(display_size_key(service.display, service.overlay), value / 100)
+
+    scale.valueChanged.connect(size_changed)
+    scale.sliderReleased.connect(lambda: size_changed(scale.value()))
+
+    colors = section("colours", "Text colours")
+    choices(colors, "color", (
+        ("album", "Album colours", "Colours from the cover art."),
+        ("white", "Glowing white", "White lyrics with a soft halo."),
+    ), color_card)
+
+    effects = section("effects", "Animation and effects")
+    segment(effects, "style", "Word animation",
+            {"kinetic": "Kinetic", "karaoke": "Karaoke", "simple": "Simple"})
+    toggle(effects, "tilt", "3D side perspective",
+           "Native perspective for Original and Block.")
+    toggle(effects, "stack", "Stack words", "Original Edit only.")
+    toggle(effects, "beat", "Beat pulse")
+    toggle(effects, "particles", "Word particles")
+    toggle(effects, "translation", "Translations", "When available.")
+    toggle(effects, "card", "Track card")
+    segment(effects, "title_drop", "Title flash", {"always": "On", "never": "Off"})
+
+    fonts = section("font", "Font")
+    font_search = QLineEdit()
+    font_search.setObjectName("obs_font_search")
+    font_search.setPlaceholderText("Search fonts…")
+    font_search.setClearButtonEnabled(True)
+    fonts.lay.addWidget(font_search)
+    font_list = QListWidget()
+    font_list.setObjectName("obs_font")
+    font_list.setAccessibleName("Lyric font")
+    font_list.setFixedHeight(184)
+    font_list.setVerticalScrollMode(QListWidget.ScrollMode.ScrollPerPixel)
+    fonts.lay.addWidget(font_list)
+    installed = sorted(QFontDatabase.families(), key=str.casefold)
+
+    def update_fonts():
+        selected = service.display["font"] if service else DISPLAY_DEFAULTS["font"]
+        query = font_search.text().casefold()
+        items = sorted(set(installed + [selected]), key=str.casefold)
+        with QSignalBlocker(font_list):
+            font_list.clear()
+            for name in items:
+                if query in name.casefold():
+                    item = QListWidgetItem(name)
+                    font_list.addItem(item)
+                    if name == selected:
+                        font_list.setCurrentItem(item)
+
+    font_search.textChanged.connect(lambda _: update_fonts())
+    font_list.currentItemChanged.connect(
+        lambda item, _: save("font", item.text()) if item is not None else None)
+
+    output = section("output", "OBS output")
+    segment(output, "resolution", "Canvas",
+            {"1280x720": "720p", "1920x1080": "1080p",
+             "2560x1440": "1440p", "1080x1920": "Vertical"})
+    segment(output, "fps", "Frame rate", {"30": "30 FPS", "60": "60 FPS"},
+            "60 FPS target for smoother animation.", lambda v: save("fps", int(v)))
     offset = QSpinBox()
     offset.setObjectName("obs_offset_ms")
     offset.setRange(-10000, 10000)
     offset.setSingleStep(25)
     offset.setSuffix(" ms")
-    controls["offset_ms"] = offset
-    form.addRow("Sync offset (+ earlier)", offset)
+    offset.setAccessibleName("Sync offset")
+    add_row(output, "offset_ms", "Sync offset", offset, "Positive values show lyrics earlier.")
     offset.editingFinished.connect(lambda: save("offset_ms", offset.value()))
-    layout.addWidget(output)
-    layout.addWidget(feedback)
     layout.addStretch()
 
+    def select(group_key, value):
+        group, cards = card_groups[group_key]
+        # An empty selection is allowed when legacy mode is active.
+        group.setExclusive(False)
+        for key, card in cards.items():
+            card.setChecked(key == value)
+        group.setExclusive(True)
+
     def update_controls():
-        nonlocal loaded
+        nonlocal syncing, loaded, last_native
         if not service:
             return
         values = service.display
-        if loaded != values:
-            loaded = dict(values)
-            for key, control in controls.items():
-                with QSignalBlocker(control):
-                    value = values[key]
-                    if isinstance(control, QComboBox):
-                        control.setCurrentIndex(control.findData(value))
-                    elif isinstance(control, QCheckBox):
-                        control.setChecked(value)
-                    elif isinstance(control, QSpinBox):
-                        control.setValue(round(value*100) if key == "scale" else value)
-                    else:
-                        control.setText(value)
-        native = values["mode"] != "legacy"
-        for key in ("style", "color", "font", "scale", "beat", "particles", "translation",
-                    "card", "title_drop", "resolution", "fps"):
-            controls[key].setEnabled(native)
-        editing = values["mode"] == "edit"
         supported = supports_edit_templates(service.overlay)
+        native = values["mode"] != "legacy"
+        editing = values["mode"] == "edit"
         template = effective_edit_model(values, service.overlay)
         model_active = editing and template != "original"
-        controls["edit_model"].setEnabled(editing and supported)
-        template_hint.setVisible(editing and not supported)
-        controls["edit_side"].setEnabled(model_active)
-        controls["block_album"].setVisible(editing and supported and template == "block")
-        controls["block_album"].setEnabled(editing and supported and template == "block")
-        controls["style"].setEnabled(native and values["mode"] != "typewriter" and not model_active)
-        controls["color"].setEnabled(native and not model_active)
-        controls["position"].setEnabled(values["mode"] in ("classic", "typewriter"))
-        controls["tilt"].setEnabled(editing and template in ("original", "block"))
-        controls["stack"].setEnabled(editing and template == "original")
-        copy_style.setEnabled(service.overlay is not None and hasattr(service.overlay, "cfg"))
+        size_key = display_size_key(values, service.overlay)
+        snapshot = (dict(values), supported)
+        syncing = True
+        try:
+            if native:
+                last_native = values["mode"]
+            if loaded != snapshot:
+                loaded = snapshot
+                select("mode", values["mode"])
+                select("edit_model", template)
+                select("color", values["color"])
+                for key in ("legacy", "block_album", "tilt", "stack", "beat",
+                            "particles", "translation", "card"):
+                    control = controls[key]
+                    # Do not block toggled: native Toggle animates on this signal.
+                    control.setChecked(not native if key == "legacy" else values[key])
+                for key in ("style", "title_drop", "resolution", "fps"):
+                    controls[key].set_value(str(values[key]))
+                controls["position"].set_value(values["edit_side" if model_active else "position"])
+                with QSignalBlocker(scale):
+                    scale.setRange(30 if model_active else 70, 160)
+                    scale.setValue(round(values[size_key] * 100))
+                scale_label.setText(f"{scale.value()} %")
+                with QSignalBlocker(offset):
+                    offset.setValue(values["offset_ms"])
+                update_fonts()
+            templates.setVisible(editing)
+            template_hint.setVisible(editing and not supported)
+            for key, card in card_groups["edit_model"][1].items():
+                card.setVisible(supported)
+                card.setEnabled(supported)
+            show_row("block_album", model_active and template == "block")
+            placement.setVisible(native)
+            show_row("position", native and (not editing or model_active))
+            original_hint.setVisible(editing and not model_active)
+            colors.setVisible(native and not model_active)
+            effects.setVisible(native)
+            show_row("style", native and not model_active and values["mode"] != "typewriter")
+            show_row("tilt", editing and template in ("original", "block"))
+            show_row("stack", editing and template == "original")
+            fonts.setVisible(native and (not model_active or values["translation"]))
+            # A legacy source still needs sync offset; only native canvas/FPS are irrelevant.
+            show_row("resolution", native)
+            show_row("fps", native)
+            copy_style.setEnabled(service.overlay is not None and hasattr(service.overlay, "cfg"))
+            width, height = RESOLUTIONS[values["resolution"]]
+            guide.setText(f"In OBS, paste the URL into a Browser source at {width} × {height}, "
+                          f"{values['fps']} FPS. Keep the URL private." if native else
+                          "In OBS, paste the URL into a Browser source. Adjust legacy styling in General.")
+        finally:
+            syncing = False
 
     def controller():
         if not service or service.overlay is None:
@@ -1088,18 +1369,32 @@ def tab_widgets(ui):
             url.setText(target)
         copy.setEnabled(running)
         preview.setEnabled(running)
-        retry.setEnabled(bool(service and not running))
+        retry.setVisible(bool(service and not running))
         status.setText(f"Ready · {service.mode}" if running else
                        (service.error if service else "Addon disabled"))
         update_controls()
         app = controller()
         hide.setEnabled(app is not None)
         hide.setText("Show desktop lyrics" if app and app.overlay.user_hidden else "Hide desktop lyrics")
+        if colors.isVisible():
+            for card in card_groups["color"][1].values():
+                card.update()
+
+    def animate():
+        if root.isVisible():
+            for key in ("mode", "edit_model"):
+                for card in card_groups[key][1].values():
+                    if card.isVisible() and callable(getattr(card, "alive", None)) and card.alive():
+                        card.update()
 
     hide.clicked.connect(toggle_desktop)
     refresh_timer = QTimer(root)
     refresh_timer.setInterval(500)
     refresh_timer.timeout.connect(refresh)
     refresh_timer.start()
+    animation_timer = QTimer(root)
+    animation_timer.setInterval(33)
+    animation_timer.timeout.connect(animate)
+    animation_timer.start()
     refresh()
     return [root]

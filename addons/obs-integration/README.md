@@ -1,7 +1,7 @@
 # OBS Integration for FollowTheLyrics
 ![OBS Integration thumbnail](thumbnail.png)
 
-**Version 1.3.0 • FollowTheLyrics 2.2.0–2.3.0 • API v1**
+**Version 1.4.0 • FollowTheLyrics 2.2.0–2.3.1 • API v1**
 
 Display synchronized lyrics in OBS Studio without having to display or capture
 FollowTheLyrics' desktop overlay. The add-on runs entirely on the same computer.
@@ -23,7 +23,9 @@ do not post it in screenshots or stream setup guides.
 
 ## Settings
 
-The **OBS** tab now saves a separate display profile. On first launch the
+The **OBS** tab uses FTL's own animated mode/template cards, colour previews,
+segmented selectors, toggle switches, text-size slider and searchable font list.
+It saves a separate display profile. On first launch the
 current desktop appearance is copied once; future desktop setting changes do
 not affect OBS. Use **Copy current FTL appearance** if you want to copy it again.
 
@@ -32,6 +34,8 @@ not affect OBS. Use **Copy current FTL appearance** if you want to copy it again
 - Edit templates (FTL 2.3.0+): **Original**, **Block** (native animated word
   blocks, moving camera and slices), and **Paper cutout** (native torn-paper
   and handwriting effect).
+- Each new Edit template has an independent text size (30–160%); the original
+  size range remains 70–160%. Existing profiles migrate their shared size.
 - Left, center or right template placement for Block and Paper cutout, using
   the full selected OBS canvas. Block has its own optional album colours.
 - Independent 3D side perspective (Original and Block) and stacked words
@@ -59,7 +63,7 @@ lyric history. It stops when the add-on is disabled.
 
 ## Compatibility
 
-Supports the upstream FollowTheLyrics 2.2.0 and 2.3.0 native renderers. The add-on reads the existing FTL overlay's clock and lyric model on the Qt
+Supports the upstream FollowTheLyrics 2.2.0, 2.3.0 and 2.3.1 native renderers, including the latter's independent Edit template sizes. The add-on reads the existing FTL overlay's clock and lyric model on the Qt
 GUI thread, independent of the desktop overlay's visibility. This read-only
 adapter uses private core attributes because the public API v1 does not expose
 word timing or continuous playback position. It never patches the core. On an
