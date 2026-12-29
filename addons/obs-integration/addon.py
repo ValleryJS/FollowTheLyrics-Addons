@@ -68,9 +68,11 @@ DISPLAY_DEFAULTS = {
     "mode": "edit", "position": "left", "style": "kinetic",
     "font": "Segoe UI Variable Display", "scale": 1.0, "color": "album",
     "tilt": True, "stack": True, "particles": True, "beat": True,
+    "edit_model": "original", "edit_side": "right", "block_album": False,
     "translation": False, "card": True, "title_drop": "always",
     "resolution": "1920x1080", "fps": 60, "offset_ms": 0,
 }
+EDIT_TEMPLATES = {"original": "Original", "block": "Block", "paper": "Paper cutout"}
 RESOLUTIONS = {"1280x720": (1280, 720), "1920x1080": (1920, 1080),
                "2560x1440": (2560, 1440), "1080x1920": (1080, 1920)}
 
@@ -80,6 +82,8 @@ def parse_display(raw):
     for key, allowed in {
         "mode": ("classic", "typewriter", "edit", "legacy"),
         "position": ("left", "center", "right"),
+        "edit_model": tuple(EDIT_TEMPLATES),
+        "edit_side": ("left", "center", "right"),
         "style": ("kinetic", "karaoke", "simple"),
         "color": ("album", "white"),
         "title_drop": ("always", "desktop", "never"),
@@ -88,13 +92,23 @@ def parse_display(raw):
         values[key] = choice(raw.get(key), allowed, values[key])
     if values["title_drop"] == "desktop":
         values["title_drop"] = "always"
-    for key in ("tilt", "stack", "particles", "beat", "translation", "card"):
+    for key in ("tilt", "stack", "particles", "beat", "translation", "card", "block_album"):
         values[key] = raw.get(key, values[key]) is True
     values["font"] = str(raw.get("font", values["font"]))[:120].strip() or values["font"]
     values["scale"] = number(raw.get("scale"), 1.0, .7, 1.6)
     values["fps"] = int(choice(raw.get("fps"), (30, 60), 60))
     values["offset_ms"] = int(number(raw.get("offset_ms"), 0, -10000, 10000))
     return values
+
+
+def supports_edit_templates(overlay):
+    """FTL 2.3 added native model planning and painting; older hosts lack both."""
+    return all(callable(getattr(overlay, name, None))
+               for name in ("edit_model", "draw_model"))
+
+
+def effective_edit_model(display, overlay):
+    return display["edit_model"] if supports_edit_templates(overlay) else "original"
 
 
 def load_display(folder, legacy):
@@ -569,12 +583,14 @@ class NativeRenderer:
         # own config, independent of desktop settings, zones, screen and HUD hooks.
         cfg = {key: display[key] for key in DISPLAY_DEFAULTS
                if key not in ("resolution", "fps", "offset_ms")}
+        cfg["edit_model"] = effective_edit_model(display, s)
         cfg["offset"] = float(s.cfg.get("offset", 0)) + display["offset_ms"] / 1000
         size = RESOLUTIONS[display["resolution"]]
         track_key = s.track_key if s.track is not None else None
         translation = tuple(line.translation for line in s.lines) if cfg["translation"] else ()
         layout = (track_key, s.state, size, cfg["mode"], cfg["position"],
-                  cfg["font"], cfg["scale"], cfg["stack"], cfg["translation"], translation)
+                  cfg["font"], cfg["scale"], cfg["stack"], cfg["translation"], translation,
+                  cfg["edit_model"], cfg["edit_side"])
         signature = (layout, cfg, display["fps"])
         changed = self.signature != signature or self.lines is not s.lines
         relayout = self.layout_signature != layout or self.lines is not s.lines
@@ -631,8 +647,11 @@ class NativeRenderer:
         try:
             now, pos = w.clock(), w.position()
             if w.state == "ok" and w.lines and w.lyrics_gate:
+                model = w.edit_model() if supports_edit_templates(w) else None
                 if w.column_mode():
                     w.draw_column(p, now, pos)
+                elif model is not None:
+                    w.draw_model(p, model, now, pos)
                 else:
                     for e, t in w.exiting:
                         k = animation.clamp((now-t)/.4)
@@ -827,7 +846,9 @@ class Integration:
             return
         try:
             self.server.set_native(True)
-            self.mode = f"OBS {self.display['mode'].title()} · {self.display['fps']} FPS target"
+            template = (" · " + EDIT_TEMPLATES[effective_edit_model(self.display, self.overlay)]
+                        if self.display["mode"] == "edit" else "")
+            self.mode = f"OBS {self.display['mode'].title()}{template} · {self.display['fps']} FPS target"
             if now - self.server.last_client > 2:
                 if self.renderer is not None:
                     self.renderer.close()
@@ -957,6 +978,12 @@ def tab_widgets(ui):
 
     combo("mode", "Display mode", [("classic", "Classic"), ("typewriter", "Typewriter"),
                                   ("edit", "Edit"), ("legacy", "Legacy browser")])
+    combo("edit_model", "Edit template", list(EDIT_TEMPLATES.items()))
+    template_hint = QLabel("Block and Paper cutout require FTL 2.3.0 or later.")
+    template_hint.setWordWrap(True)
+    form.addRow(template_hint)
+    combo("edit_side", "Template position", [("left", "Left"), ("center", "Center"), ("right", "Right")])
+    check("block_album", "Use album colours for Block")
     combo("position", "Column position", [("left", "Left"), ("center", "Center"), ("right", "Right")])
     combo("style", "Word animation", [("kinetic", "Kinetic"), ("karaoke", "Karaoke"), ("simple", "Simple")])
     combo("color", "Colours", [("album", "Album colours"), ("white", "Glowing white")])
@@ -973,8 +1000,8 @@ def tab_widgets(ui):
     controls["scale"] = scale
     form.addRow("Text size", scale)
     scale.editingFinished.connect(lambda: save("scale", scale.value()/100))
-    check("tilt", "3D side perspective (Edit mode)")
-    check("stack", "Stack words (Edit mode)")
+    check("tilt", "3D side perspective (Original / Block)")
+    check("stack", "Stack words (Original)")
     check("beat", "Beat pulse")
     check("particles", "Word particles")
     check("translation", "Translations, when available")
@@ -1023,10 +1050,20 @@ def tab_widgets(ui):
         for key in ("style", "color", "font", "scale", "beat", "particles", "translation",
                     "card", "title_drop", "resolution", "fps"):
             controls[key].setEnabled(native)
-        controls["style"].setEnabled(native and values["mode"] != "typewriter")
+        editing = values["mode"] == "edit"
+        supported = supports_edit_templates(service.overlay)
+        template = effective_edit_model(values, service.overlay)
+        model_active = editing and template != "original"
+        controls["edit_model"].setEnabled(editing and supported)
+        template_hint.setVisible(editing and not supported)
+        controls["edit_side"].setEnabled(model_active)
+        controls["block_album"].setVisible(editing and supported and template == "block")
+        controls["block_album"].setEnabled(editing and supported and template == "block")
+        controls["style"].setEnabled(native and values["mode"] != "typewriter" and not model_active)
+        controls["color"].setEnabled(native and not model_active)
         controls["position"].setEnabled(values["mode"] in ("classic", "typewriter"))
-        controls["tilt"].setEnabled(values["mode"] == "edit")
-        controls["stack"].setEnabled(values["mode"] == "edit")
+        controls["tilt"].setEnabled(editing and template in ("original", "block"))
+        controls["stack"].setEnabled(editing and template == "original")
         copy_style.setEnabled(service.overlay is not None and hasattr(service.overlay, "cfg"))
 
     def controller():

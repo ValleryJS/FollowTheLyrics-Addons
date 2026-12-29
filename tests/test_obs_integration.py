@@ -71,7 +71,7 @@ class FrameTests(unittest.TestCase):
     def test_release_metadata(self):
         manifest = json.loads((ROOT / "manifest.json").read_text(encoding="utf-8"))
         self.assertEqual(manifest["id"], "obs-integration")
-        self.assertEqual(manifest["version"], "1.2.1")
+        self.assertEqual(manifest["version"], "1.3.0")
         self.assertEqual(manifest["api_version"], 1)
         self.assertTrue((ROOT / manifest["entry"]).is_file())
         self.assertLessEqual(len(manifest["listing"]["tags"]), 8)
@@ -101,6 +101,24 @@ class FrameTests(unittest.TestCase):
             self.assertEqual(restored, profile)
             self.assertEqual(restored["scale"], 1.6)
             self.assertFalse(restored["tilt"])
+
+    def test_edit_template_profile(self):
+        default = obs.parse_display({})
+        self.assertEqual(default["edit_model"], "original")
+        self.assertEqual(default["edit_side"], "right")
+        self.assertFalse(default["block_album"])
+        invalid = obs.parse_display({"edit_model": "unknown", "edit_side": "top", "block_album": "true"})
+        self.assertEqual(invalid, default)
+        for template in ("original", "block", "paper"):
+            with tempfile.TemporaryDirectory() as folder:
+                profile = obs.parse_display({"edit_model": template, "edit_side": "left", "block_album": True})
+                obs.save_display(folder, profile)
+                restored, first = obs.load_display(folder, obs.parse_settings({}))
+                self.assertEqual(restored, profile)
+                self.assertFalse(first)
+                self.assertEqual(obs.effective_edit_model(restored, None), "original")
+                new_host = SimpleNamespace(edit_model=lambda: None, draw_model=lambda: None)
+                self.assertEqual(obs.effective_edit_model(restored, new_host), template)
 
     def test_legacy_migration(self):
         with tempfile.TemporaryDirectory() as folder:

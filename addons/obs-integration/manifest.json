@@ -1,7 +1,7 @@
 {
   "id": "obs-integration",
   "name": "OBS Integration",
-  "version": "1.2.1",
+  "version": "1.3.0",
   "type": "ftl",
   "api_version": 1,
   "entry": "addon.py",
@@ -122,6 +122,6 @@
       "overlay",
       "karaoke"
     ],
-    "instructions": "Requires FollowTheLyrics 2.2.0 and OBS Studio. Install and enable the ZIP, open the OBS tab, select the independent Display mode, 3D effect and output settings, then paste the URL into an OBS Browser source. Match the canvas and FPS. Hide desktop lyrics if desired. No OBS WebSocket plugin is needed."
+    "instructions": "Requires FollowTheLyrics 2.2.0 or later and OBS Studio. Block and Paper cutout require FTL 2.3.0 or later. Install and enable the ZIP, open the OBS tab, select the independent Display mode, Edit template, positioning and output settings, then paste the URL into an OBS Browser source. Match the canvas and FPS. Hide desktop lyrics if desired. No OBS WebSocket plugin is needed."
   }
 }
